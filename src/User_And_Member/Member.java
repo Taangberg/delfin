@@ -76,6 +76,6 @@ public class Member extends User {
     }
 
     public String toString() {
-        return name + " " + lastName + " " + email + " " + birthday + " " + memberNumber + " " + memberType;
+        return "Name: " + name + " " + lastName + " Mail: " + email + " Birthday: " + birthday + " Member number: " + memberNumber + " " + memberType;
     }
 }

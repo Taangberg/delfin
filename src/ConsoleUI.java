@@ -16,15 +16,19 @@ public class ConsoleUI {
 
         while (running) {
             showStartMenu();
-            int choice = Integer.parseInt(IO.readln("Choose a option, to continue "));
-            switch (choice) {
-                case 0 -> backend.saveAll();
-                case 1 -> login();
-                case 2 -> {
-                    backend.saveAll();
-                    running = false;
+            try {
+                int choice = Integer.parseInt(IO.readln("Choose a option, to continue: "));
+                switch (choice) {
+                    case 0 -> backend.saveAll();
+                    case 1 -> login();
+                    case 2 -> {
+                        backend.saveAll();
+                        running = false;
+                    }
+                    default -> IO.println("Invalid input");
                 }
-                default -> IO.println("Invalid input");
+            } catch (NumberFormatException nfe) {
+                IO.println("Invalid input");
             }
         }
     }
@@ -52,7 +56,7 @@ public class ConsoleUI {
                 3. Remove member.
                 4. Go back
                 """);
-        return Integer.parseInt(IO.readln("Input..."));
+        return Integer.parseInt(IO.readln("Input... "));
     }
 
     public void adminRun(String email, String password) throws IOException {
@@ -233,15 +237,17 @@ public class ConsoleUI {
     }
 
     public void createMember(String email, String password) throws IOException {
-        backend.createMember(email, password, firstName(), lastName(), email(), password(), LocalDate.parse(IO.readln("Input birthday: YYYY,MM,DD ")), memberType());
+        backend.createMember(email, password, firstName(), lastName(), email(), password(), LocalDate.parse(IO.readln("Input birthday: YYYY-MM-DD ")), memberType());
     }
 
     public void editMember() {
+        IO.println("--- Members ---");
         backend.printMembers();
         int memberNumber = Integer.parseInt(IO.readln("Input membernumber: "));
         boolean running = true;
-        EditMember editChoice = null;
+
         while (running) {
+            EditMember editChoice = null;
             IO.println(String.format("""
                     1. %s
                     2. %s
@@ -249,20 +255,18 @@ public class ConsoleUI {
                     4. %s
                     5. End
                     """, backend.printMember(memberNumber).getName(), backend.printMember(memberNumber).getLastName(), backend.printMember(memberNumber).getEmail(), backend.printMember(memberNumber).getMemberType()));
-            switch (Integer.parseInt(IO.readln("Input "))) {
-                case 1 -> {
-                    editChoice = EditMember.FIRSTNAME;
-                }
-                case 2 -> {
-                    editChoice = EditMember.LASTNAME;
-                }
-                case 3 -> {
-                    editChoice = EditMember.EMAIL;
-                }
-                case 4 -> {
-                    editChoice = EditMember.MEMBER_TYPE;
-                }
+            int choice = Integer.parseInt(IO.readln("Input: "));
+            switch (choice) {
+                case 1 -> editChoice = EditMember.FIRSTNAME;
+
+                case 2 -> editChoice = EditMember.LASTNAME;
+
+                case 3 -> editChoice = EditMember.EMAIL;
+
+                case 4 -> editChoice = EditMember.MEMBER_TYPE;
+
                 case 5 -> running = false;
+
                 default -> IO.println("Give the right input...");
             }
             backend.editMember(memberNumber, editChoice);
@@ -313,7 +317,7 @@ public class ConsoleUI {
     }
 
     public LocalDate createResultDate(){
-        return LocalDate.parse(IO.readln("Input Result Date in format (year,month,day): "));
+        return LocalDate.parse(IO.readln("Input Result Date in format (YYYY-MM-DD): "));
     }
 
     public void printCompetitions(Competition competition){
@@ -403,6 +407,10 @@ public class ConsoleUI {
         } else {
             IO.println("Payment cancelled.");
         }
+    }
+
+    public void printSeparator() {
+        IO.println("-------------------------------------------------------------------------------------------------");
     }
 
 }

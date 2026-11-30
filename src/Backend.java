@@ -73,6 +73,8 @@ public class Backend {
                         }
                         member.setMemberType(newType);
                     }
+                }else {
+                    return;
                 }
             }
         }
@@ -329,6 +331,7 @@ public class Backend {
         for (User user : users) {
             if (user instanceof Member member) {
                 IO.println(member);
+                ui.printSeparator();
             }
         }
     }
