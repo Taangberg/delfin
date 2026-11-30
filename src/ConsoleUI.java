@@ -44,12 +44,44 @@ public class ConsoleUI {
 
     public void login() throws IOException {
         IO.println();
+        int count = 1;
+        boolean running = true;
         IO.println("--- Login Page ---");
         String email = IO.readln("Input Email: ");
         String password = IO.readln("Input Password: ");
         printSeparator();
         backend.login(email, password);
 
+        while(running) {
+            String email = IO.readln("Input Email: ");
+            String password = IO.readln("Input Password: ");
+            switch (backend.login(email, password)){
+                default -> {
+                    running = false;
+                }
+                case "LOCKED" -> {
+                    IO.println("""
+                            Your password has been locked
+                            Please contact the administrator as soon as possible
+                            """);
+                }
+                case "WRONGPASSWORD" -> {
+                    if(count >= 3) {
+                        backend.lockPassword(email);
+                        IO.println("""
+                            Your password has been locked
+                            Please contact the administrator as soon as possible
+                            """);
+                    }
+                    IO.println("Wrong password, please try again");
+                    count++;
+                }
+                case "WRONGEMAIL" -> {
+                    IO.println("Please enter a valid email address");
+                }
+            }
+
+        }
     }
 
     public int adminInput() {
