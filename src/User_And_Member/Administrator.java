@@ -11,8 +11,7 @@ public class Administrator extends User {
         super(email, password, passwordStatus);
     }
 
-    // Create skal have connection til backend hvilket tilføjer til arrayList og backend har forbindelse til UI, hvilket admin kan skrive i.
-    public Member createNewMember(List<Member> members, String firstName, String lastName, String email, String password, LocalDate birthday, MemberType memberType, LockedPassword passwordStatus) {
+    public Member createNewMember(List<User> users, String firstName, String lastName, String email, String password, LocalDate birthday, MemberType memberType, LockedPassword passwordStatus) {
         Random random = new Random();
         List<Member> members = new ArrayList<>();
         int memberNumber = 0;
@@ -30,7 +29,7 @@ public class Administrator extends User {
                     if (memberNumber / member.getMemberNumber() != 0) {
                         count++;
                     }
-                    if (count == members.size()) { // Jeg er stuck, jeg kan ikke huske hvorfor at denne ikke kan nåes, det samme med membernumber
+                    if (count == members.size()) {
                         running = false;
                     }
 
