@@ -43,10 +43,13 @@ public class ConsoleUI {
     }
 
     public void login() throws IOException {
+        IO.println();
         IO.println("--- Login Page ---");
         String email = IO.readln("Input Email: ");
         String password = IO.readln("Input Password: ");
+        printSeparator();
         backend.login(email, password);
+
     }
 
     public int adminInput() {
@@ -95,6 +98,7 @@ public class ConsoleUI {
                     whichTimes();
                 }
                 case 2 -> {
+                    backend.printMembers();
                     int userInput = Integer.parseInt(IO.readln("Which membernumber: "));
                     IO.println("Write true or false, to select or deselect competitor status");
                     backend.changeCompetitorStatus(email, password, userInput, Boolean.parseBoolean(IO.readln("true/false ")));

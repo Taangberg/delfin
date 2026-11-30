@@ -77,7 +77,7 @@ public class Backend {
                         }
                         member.setMemberType(newType);
                     }
-                }else {
+                } else {
                     return;
                 }
             }
@@ -602,6 +602,7 @@ public class Backend {
             }
         }
     }
+
     public void loadMembershipPayments() throws IOException {
         List<MembershipPayment> payments = fileHandler.loadMembershipPayment("src/CSV/MembershipPayments.CSV");
         membershipFeeService.loadMembershipPayments(payments);
