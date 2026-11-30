@@ -85,9 +85,9 @@ public class Backend {
         return "WRONGEMAIL";
     }
 
-    public void createMember(User user, String adminEmail, String adminPassword, String firstName, String lastName, String email, String password, LocalDate birthday, MemberType memberType) throws IOException {
-        Administrator administrator = new Administrator(adminEmail, adminPassword, user.getPasswordStatus());
-        Member member = administrator.createNewMember(members, firstName, lastName, email, password, birthday, memberType, user.getPasswordStatus());
+    public void createMember(String adminEmail, String adminPassword, String firstName, String lastName, String email, String password, LocalDate birthday, MemberType memberType) throws IOException {
+        Administrator administrator = new Administrator(adminEmail, adminPassword, LockedPassword.UNLOCKED_PASSWORD);
+        Member member = administrator.createNewMember(members, firstName, lastName, email, password, birthday, memberType, LockedPassword.UNLOCKED_PASSWORD);
         members.add(member);
         users.add(member);
         fileHandler.saveMembers(members, filePath);
@@ -258,20 +258,20 @@ public class Backend {
         return null;
     }
 
-    public void createResult(User user, String trainerEmail, String trainerPassword, Disciplines disciplines, int resultHour, int resultMinute, int resultSecond, LocalDate resultDate, int memberNumber){
-        Trainer trainer = new Trainer(trainerEmail, trainerPassword, user.getPasswordStatus());
+    public void createResult(String trainerEmail, String trainerPassword, Disciplines disciplines, int resultHour, int resultMinute, int resultSecond, LocalDate resultDate, int memberNumber){
+        Trainer trainer = new Trainer(trainerEmail, trainerPassword, LockedPassword.UNLOCKED_PASSWORD);
         Result result = trainer.createResult(disciplines, resultHour, resultMinute, resultSecond, resultDate, memberNumber);
         trainingResults.add(result);
     }
 
-    public void createCompetition(User user, String trainerEmail, String trainerPassword, String arrangement, String location, LocalDate date) {
-        Trainer trainer = new Trainer(trainerEmail, trainerPassword, user.getPasswordStatus());
+    public void createCompetition(String trainerEmail, String trainerPassword, String arrangement, String location, LocalDate date) {
+        Trainer trainer = new Trainer(trainerEmail, trainerPassword, LockedPassword.UNLOCKED_PASSWORD);
         Competition competition = trainer.createCompetition(competitions, arrangement, location, date);
         competitions.add(competition);
     }
 
-    public void createCompResult(User user, String trainerEmail, String trainerPassword, Disciplines disciplines, int competitionID, int resultHour, int resultMinute, int resultSecond, LocalDate resultDate, int memberNumber){
-        Trainer trainer = new Trainer(trainerEmail, trainerPassword, user.getPasswordStatus());
+    public void createCompResult(String trainerEmail, String trainerPassword, Disciplines disciplines, int competitionID, int resultHour, int resultMinute, int resultSecond, LocalDate resultDate, int memberNumber){
+        Trainer trainer = new Trainer(trainerEmail, trainerPassword, LockedPassword.UNLOCKED_PASSWORD);
         Result result = trainer.createResult(disciplines, resultHour, resultMinute, resultSecond, resultDate, memberNumber);
         for(Competition competition : competitions){
             if(competition.getCompetitionID() == competitionID) {
@@ -359,7 +359,7 @@ public class Backend {
 
 
     public void changeCompetitorStatus(String email, String password, int memberNumber, boolean choice){
-        Trainer trainer = new Trainer(email, password);
+        Trainer trainer = new Trainer(email, password, LockedPassword.UNLOCKED_PASSWORD);
         trainer.changeCompetitorStatus(printMember(memberNumber), choice);
     }
 
@@ -469,8 +469,12 @@ public class Backend {
         return user.getPasswordStatus() == LockedPassword.LOCKED_PASSWORD;
     }
 
-    public void lockPassword(User user){
-        user.setPasswordStatus(LockedPassword.LOCKED_PASSWORD);
+    public void lockPassword(String email){
+        for (User user: users){
+            if (user.getEmail().equalsIgnoreCase(email)){
+                    user.setPasswordStatus(LockedPassword.LOCKED_PASSWORD);
+            }
+        }
     }
 
     public boolean isJuniorResult(Result result) {
