@@ -35,27 +35,61 @@ public class Backend {
         ui = newUi;
     }
 
-    public void login(String email, String password) throws IOException {
+    public String login(String email, String password) throws IOException {
         for (User user : users) {
-            if (user.getEmail().equalsIgnoreCase(email) && user.getPassword().equalsIgnoreCase(password)) {
-                if (user instanceof Administrator) {
-                    ui.adminRun(email, password);
-                } else if (user instanceof Trainer) {
-                    ui.trainerRun(email, password);
-                } else if (user instanceof Treasurer) {
-                    ui.treasurerRun();
-                } else if (user instanceof Member) {
-                    ui.memberRun((Member) user, email);
+            if (user instanceof Administrator) {
+                if (user.getEmail().equalsIgnoreCase(email)) {
+                    if(user.getPassword().equalsIgnoreCase(password) && isPasswordLocked(user)) {
+                        ui.adminRun(email, password);
+                        return "Lykkedes";
+                    } else  if (user.getPassword().equalsIgnoreCase(password) && isPasswordLocked(user)){
+                        return "LOCKED";
+                    } else {
+                        return "WRONGPASSWORD";
+                    }
                 }
-                return;
+            } else if (user instanceof Trainer) {
+                if (user.getEmail().equalsIgnoreCase(email)) {
+                    if(user.getPassword().equalsIgnoreCase(password)) {
+                        ui.trainerRun(email, password);
+                        return "Lykkedes";
+                    } else  if (user.getPassword().equalsIgnoreCase(password) && isPasswordLocked(user)){
+                        return "LOCKED";
+                    } else {
+                        return "WRONGPASSWORD";
+                    }
+                }
+            } else if (user instanceof Treasurer) {
+                if (user.getEmail().equalsIgnoreCase(email)) {
+                    if(user.getPassword().equalsIgnoreCase(password)) {
+                        ui.treasurerRun();
+                        return "Lykkedes";
+                    } else  if (user.getPassword().equals(password) && isPasswordLocked(user)){
+                        return "LOCKED";
+                    } else {
+                        return "WRONGPASSWORD";
+                    }
+                }
+            } else if (user instanceof Member) {
+                if (user.getEmail().equalsIgnoreCase(email)) {
+                    if(user.getPassword().equalsIgnoreCase(password)) {
+                        ui.memberRun((Member)user, email);
+                        return "Lykkedes";
+                    } else  if (user.getPassword().equalsIgnoreCase(password) && isPasswordLocked(user)){
+                        return "LOCKED";
+                    } else {
+                        return "WRONGPASSWORD";
+                    }
+                }
             }
         }
-        IO.println("Invalid email or password");
+        return "WRONGEMAIL";
     }
 
     public void createMember(String adminEmail, String adminPassword, String firstName, String lastName, String email, String password, LocalDate birthday, MemberType memberType) throws IOException {
-        Administrator administrator = new Administrator(adminEmail, adminPassword);
-        Member member = administrator.createNewMember(users, firstName, lastName, email, password, birthday, memberType);
+        Administrator administrator = new Administrator(adminEmail, adminPassword, LockedPassword.UNLOCKED_PASSWORD);
+        Member member = administrator.createNewMember(members, firstName, lastName, email, password, birthday, memberType, LockedPassword.UNLOCKED_PASSWORD);
+        members.add(member);
         users.add(member);
     }
 
@@ -77,6 +111,9 @@ public class Backend {
                         }
                         member.setMemberType(newType);
                     }
+                    member.setMemberType(newType);
+                } else if (editChoice == EditMember.PASSWORD) {
+                    member.setPassword(ui.password());
                 }
             }
         }
@@ -226,20 +263,20 @@ public class Backend {
         return null;
     }
 
-    public void createResult(String trainerEmail, String trainerPassword, Disciplines disciplines, int resultHour, int resultMinute, int resultSecond, LocalDate resultDate, int memberNumber) {
-        Trainer trainer = new Trainer(trainerEmail, trainerPassword);
+    public void createResult(String trainerEmail, String trainerPassword, Disciplines disciplines, int resultHour, int resultMinute, int resultSecond, LocalDate resultDate, int memberNumber){
+        Trainer trainer = new Trainer(trainerEmail, trainerPassword, LockedPassword.UNLOCKED_PASSWORD);
         Result result = trainer.createResult(disciplines, resultHour, resultMinute, resultSecond, resultDate, memberNumber);
         trainingResults.add(result);
     }
 
     public void createCompetition(String trainerEmail, String trainerPassword, String arrangement, String location, LocalDate date) {
-        Trainer trainer = new Trainer(trainerEmail, trainerPassword);
+        Trainer trainer = new Trainer(trainerEmail, trainerPassword, LockedPassword.UNLOCKED_PASSWORD);
         Competition competition = trainer.createCompetition(competitions, arrangement, location, date);
         competitions.add(competition);
     }
 
-    public void createCompResult(String trainerEmail, String trainerPassword, Disciplines disciplines, int competitionID, int resultHour, int resultMinute, int resultSecond, LocalDate resultDate, int memberNumber) {
-        Trainer trainer = new Trainer(trainerEmail, trainerPassword);
+    public void createCompResult(String trainerEmail, String trainerPassword, Disciplines disciplines, int competitionID, int resultHour, int resultMinute, int resultSecond, LocalDate resultDate, int memberNumber){
+        Trainer trainer = new Trainer(trainerEmail, trainerPassword, LockedPassword.UNLOCKED_PASSWORD);
         Result result = trainer.createResult(disciplines, resultHour, resultMinute, resultSecond, resultDate, memberNumber);
         for (Competition competition : competitions) {
             if (competition.getCompetitionID() == competitionID) {
@@ -324,8 +361,10 @@ public class Backend {
     }
 
 
-    public void changeCompetitorStatus(String email, String password, int memberNumber, boolean choice) {
-        Trainer trainer = new Trainer(email, password);
+
+
+    public void changeCompetitorStatus(String email, String password, int memberNumber, boolean choice){
+        Trainer trainer = new Trainer(email, password, LockedPassword.UNLOCKED_PASSWORD);
         trainer.changeCompetitorStatus(printMember(memberNumber), choice);
     }
 
@@ -422,6 +461,18 @@ public class Backend {
 
     public MembershipPayment getMembershipPayment(int memberNumber, int year) {
         return membershipFeeService.getMembershipPayment(memberNumber, year);
+    }
+
+    public Boolean isPasswordLocked(User user){
+        return user.getPasswordStatus() == LockedPassword.LOCKED_PASSWORD;
+    }
+
+    public void lockPassword(String email){
+        for (User user: users){
+            if (user.getEmail().equalsIgnoreCase(email)){
+                    user.setPasswordStatus(LockedPassword.LOCKED_PASSWORD);
+            }
+        }
     }
 
     public boolean isJuniorResult(Result result) {
