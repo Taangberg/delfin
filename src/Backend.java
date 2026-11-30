@@ -2,7 +2,10 @@ import Competition.*;
 import Disciplines.*;
 import CSV.CSVMapper;
 import CSV.FileHandler;
+import Membership.MembershipFeeService;
+import Membership.MembershipPayment;
 import User_And_Member.*;
+import Membership.MembershipPayment;
 
 import java.io.IOException;
 import java.time.LocalDate;
@@ -11,26 +14,24 @@ import java.util.List;
 
 public class Backend {
     List<User> users = new ArrayList<>();
-    List<Member> members;
     private final List<Result> trainingResults = new ArrayList<>();
     private final List<Competition> competitions = new ArrayList<>();
     private final FileHandler fileHandler;
-    private final String filePath;
+
     ConsoleUI ui;
     private final MembershipFeeService membershipFeeService = new MembershipFeeService();
 
-    public Backend(String filePath) throws IOException {
-        this.filePath = filePath;
+    public Backend() throws IOException {
 
         CSVMapper csvMapper = new CSVMapper();
         this.fileHandler = new FileHandler(csvMapper);
-        this.members = fileHandler.loadMembers(filePath);
         loadUsers();
         loadTrainingResults();
         loadCompetitions();
+        loadMembershipPayments();
     }
 
-    public void setUI(ConsoleUI newUi){
+    public void setUI(ConsoleUI newUi) {
         ui = newUi;
     }
 
@@ -90,23 +91,25 @@ public class Backend {
         Member member = administrator.createNewMember(members, firstName, lastName, email, password, birthday, memberType, LockedPassword.UNLOCKED_PASSWORD);
         members.add(member);
         users.add(member);
-        fileHandler.saveMembers(members, filePath);
     }
 
     public void editMember(int memberNumber, EditMember editChoice) {
-        for (Member member : members) {
-            if (member.getMemberNumber() == memberNumber) {
-                if (editChoice == EditMember.FIRSTNAME) {
-                    member.setName(ui.firstName());
-                } else if (editChoice == EditMember.LASTNAME) {
-                    member.setLastName(ui.lastName());
-                } else if (editChoice == EditMember.EMAIL) {
-                    member.setEmail(ui.email());
-                } else if (editChoice == EditMember.MEMBER_TYPE) {
-                    MemberType newType = ui.memberType();
-                    if (newType == MemberType.COMPETITOR) {
-                        IO.println("User not allowed to edit competitors");
-                        return;
+        for (User user : users) {
+            if (user instanceof Member member) {
+                if (member.getMemberNumber() == memberNumber) {
+                    if (editChoice == EditMember.FIRSTNAME) {
+                        member.setName(ui.firstName());
+                    } else if (editChoice == EditMember.LASTNAME) {
+                        member.setLastName(ui.lastName());
+                    } else if (editChoice == EditMember.EMAIL) {
+                        member.setEmail(ui.email());
+                    } else if (editChoice == EditMember.MEMBER_TYPE) {
+                        MemberType newType = ui.memberType();
+                        if (newType == MemberType.COMPETITOR) {
+                            IO.println("User not allowed to edit competitors");
+                            return;
+                        }
+                        member.setMemberType(newType);
                     }
                     member.setMemberType(newType);
                 } else if (editChoice == EditMember.PASSWORD) {
@@ -117,14 +120,16 @@ public class Backend {
     }
 
     public void removeMember(int memberNumber) {
-        for (Member member : members) {
-            if (member.getMemberNumber() == memberNumber) {
-                members.remove(member);
+        for (User user : users) {
+            if (user instanceof Member member) {
+                if (member.getMemberNumber() == memberNumber) {
+                    users.remove(member);
+                }
             }
         }
     }
 
-    public ArrayList<Result> viewTimes(Age chosenAge,Disciplines input) {
+    public ArrayList<Result> viewTimes(Age chosenAge, Disciplines input) {
         ArrayList<Result> backCrawl = new ArrayList<>();
         ArrayList<Result> breastSwimming = new ArrayList<>();
         ArrayList<Result> butterfly = new ArrayList<>();
@@ -137,7 +142,7 @@ public class Backend {
             switch (chosenAge) {
                 case UNDER_AGE -> {
                     if (getAge(result.getMemberNumber()) < 18) {
-                        switch(result.getDiscipline()){
+                        switch (result.getDiscipline()) {
                             case BACKCRAWL -> {
                                 backCrawl.add(result);
                             }
@@ -155,7 +160,7 @@ public class Backend {
                 }
                 case ADULT_AGE -> {
                     if (getAge(result.getMemberNumber()) >= 18) {
-                        switch(result.getDiscipline()){
+                        switch (result.getDiscipline()) {
                             case BACKCRAWL -> {
                                 backCrawl.add(result);
                             }
@@ -190,7 +195,7 @@ public class Backend {
         return null;
     }
 
-    public ArrayList<Result> viewCompTimes(Age chosenAge, Disciplines input){
+    public ArrayList<Result> viewCompTimes(Age chosenAge, Disciplines input) {
         ArrayList<Result> backCrawl = new ArrayList<>();
         ArrayList<Result> breastSwimming = new ArrayList<>();
         ArrayList<Result> butterfly = new ArrayList<>();
@@ -203,8 +208,8 @@ public class Backend {
             for (Result result : competitions.get(i).getResults()) {
                 switch (chosenAge) {
                     case UNDER_AGE -> {
-                        if (getAge(result.getMemberNumber()) < 18){
-                            switch(result.getDiscipline()){
+                        if (getAge(result.getMemberNumber()) < 18) {
+                            switch (result.getDiscipline()) {
                                 case BACKCRAWL -> {
                                     backCrawl.add(result);
                                 }
@@ -221,8 +226,8 @@ public class Backend {
                         }
                     }
                     case ADULT_AGE -> {
-                        if (getAge(result.getMemberNumber()) >= 18){
-                            switch(result.getDiscipline()){
+                        if (getAge(result.getMemberNumber()) >= 18) {
+                            switch (result.getDiscipline()) {
                                 case BACKCRAWL -> {
                                     backCrawl.add(result);
                                 }
@@ -273,8 +278,8 @@ public class Backend {
     public void createCompResult(String trainerEmail, String trainerPassword, Disciplines disciplines, int competitionID, int resultHour, int resultMinute, int resultSecond, LocalDate resultDate, int memberNumber){
         Trainer trainer = new Trainer(trainerEmail, trainerPassword, LockedPassword.UNLOCKED_PASSWORD);
         Result result = trainer.createResult(disciplines, resultHour, resultMinute, resultSecond, resultDate, memberNumber);
-        for(Competition competition : competitions){
-            if(competition.getCompetitionID() == competitionID) {
+        for (Competition competition : competitions) {
+            if (competition.getCompetitionID() == competitionID) {
                 competition.getResults().add(result);
             }
         }
@@ -364,40 +369,42 @@ public class Backend {
     }
 
     public void printMembers() {
-        for (Member member : members) {
-            if(!members.isEmpty()) {
-                ui.printMembers(member);
+        for (User user : users) {
+            if (user instanceof Member member) {
+                IO.println(member);
             }
         }
     }
 
     public Member printMember(int memberNumber) {
-        for (Member member : members) {
-            if (member.getMemberNumber() == memberNumber) {
-                return member;
+        for (User user : users) {
+            if (user instanceof Member member) {
+                if (member.getMemberNumber() == memberNumber) {
+                    return member;
+                }
             }
         }
         return null;
     }
 
-    public void printCompetitions(){
-        for(Competition competition : competitions){
-            if(!competitions.isEmpty()){
+    public void printCompetitions() {
+        for (Competition competition : competitions) {
+            if (!competitions.isEmpty()) {
                 ui.printCompetitions(competition);
             }
         }
     }
 
-    public int getAge(int memberNumber){
+    public int getAge(int memberNumber) {
         return printMember(memberNumber).getAge();
     }
 
     public int calculateTotalExpectedIncome() {
-        return membershipFeeService.calculateTotalExpectedIncome(members);
+        return membershipFeeService.calculateTotalExpectedIncome(users);
     }
 
-    public void createPaymentsForAllMembers(int year) {
-        membershipFeeService.createPaymentsForAllMembers(members, year);
+    public int createPaymentsForAllMembers(int year) {
+        return membershipFeeService.createPaymentsForAllMembers(users, year);
     }
 
     public int calculateTotalPaidIncome(int year) {
@@ -407,17 +414,6 @@ public class Backend {
     public int calculateTotalUnpaidIncome(int year) {
         return membershipFeeService.calculateTotalUnpaidIncome(year);
     }
-
-    /* Funktion længere ned gør det samme, men det her kan måske bruges andet sted.(ikke slet endnu)
-    public List<MembershipPayment> getUnpaidPayments(int year) {
-        return membershipFeeService.getUnpaidPayments(year);
-    }
-
-    public List<MembershipPayment> getPaidPayments(int year) {
-        return membershipFeeService.getPaidPayments(year);
-    }
-
-     */
 
     public boolean registerMembershipPayment(int memberNumber, int year) {
         return membershipFeeService.registerPayment(memberNumber, year);
@@ -430,38 +426,40 @@ public class Backend {
             Member member = printMember(payment.getMemberNumber());
 
             if (member != null) {
-                ui.printMembers(member);
+                IO.println(member);
                 IO.println("Payment year: " + payment.getYear());
-                IO.println("Amount: " + payment.getAmount());
+                IO.println("Amount: " + payment.getAmount() + " kr.");
                 IO.println("Status: Unpaid");
                 IO.println("--------------------");
             }
         }
     }
 
-    public void printMembersWithPaidMembership(int year){
+    public void printMembersWithPaidMembership(int year) {
         List<MembershipPayment> paidPayments = membershipFeeService.getPaidPayments(year);
 
-        for (MembershipPayment payment : paidPayments){
+        for (MembershipPayment payment : paidPayments) {
             Member member = printMember(payment.getMemberNumber());
 
-            if (member != null){
-                ui.printMembers(member);
+            if (member != null) {
+                IO.println(member);
                 IO.println("Payment year: " + payment.getYear());
-                IO.println("Amount: " + payment.getAmount());
+                IO.println("Amount: " + payment.getAmount() + " kr.");
                 IO.println("Status: Paid");
                 IO.println("--------------------");
             }
         }
     }
 
-    public int calculateMembershipFee(Member member){
+    public int calculateMembershipFee(Member member) {
         return membershipFeeService.calculateMembershipFee(member);
     }
-    public boolean payMembershipFee(Member member, int year){
+
+    public boolean payMembershipFee(Member member, int year) {
         return membershipFeeService.payMembershipFee(member, year);
     }
-    public MembershipPayment getMembershipPayment(int memberNumber, int year){
+
+    public MembershipPayment getMembershipPayment(int memberNumber, int year) {
         return membershipFeeService.getMembershipPayment(memberNumber, year);
     }
 
@@ -525,6 +523,66 @@ public class Backend {
         return seniorResults;
     }
 
+    public List<CompetitionResult> getAllCompetitionResults() {
+        List<CompetitionResult> competitionResults = new ArrayList<>();
+        for (Competition competition : competitions) {
+            for (Result result : competition.getResults()) {
+                competitionResults.add(new CompetitionResult(competition.getCompetitionID(), result));
+            }
+        }
+        return competitionResults;
+    }
+
+    public void saveUsers() throws IOException {
+        List<Administrator> administrators = new ArrayList<>();
+        List<Member> members = new ArrayList<>();
+        List<Trainer> trainers = new ArrayList<>();
+        List<Treasurer> treasurers = new ArrayList<>();
+        for (User user : users) {
+            if (user instanceof Administrator administrator) {
+                administrators.add(administrator);
+            }
+            if (user instanceof Member member) {
+                members.add(member);
+            }
+            if (user instanceof Trainer trainer) {
+                trainers.add(trainer);
+            }
+            if (user instanceof Treasurer treasurer) {
+                treasurers.add(treasurer);
+            }
+        }
+        fileHandler.saveAdministrator(administrators, "src/CSV/Administrator.CSV");
+        fileHandler.saveMembers(members, "src/CSV/Members.CSV");
+        fileHandler.saveTrainers(trainers, "src/CSV/Trainers.CSV");
+        fileHandler.saveTreasurers(treasurers, "src/CSV/Treasurers.CSV");
+    }
+
+    public void saveCompetitions() throws IOException {
+        List<Competition> juniorCompetitions = new ArrayList<>();
+        List<Competition> seniorCompetitions = new ArrayList<>();
+
+        for (Competition competition : competitions) {
+            boolean hasJunior = false;
+            boolean hasSenior = false;
+            for (Result result : competition.getResults()) {
+                if (isJuniorResult(result)) {
+                    hasJunior = true;
+                } else {
+                    hasSenior = true;
+                }
+            }
+            if (hasJunior) {
+                juniorCompetitions.add(competition);
+            }
+            if (hasSenior) {
+                seniorCompetitions.add(competition);
+            }
+        }
+        fileHandler.saveCompetitions(juniorCompetitions, "src/CSV/Competitions_U18.CSV");
+        fileHandler.saveCompetitions(seniorCompetitions, "src/CSV/Competitions_O18.CSV");
+    }
+
     public void saveTrainingResults(List<Result> results) throws IOException {
         List<Result> juniorResults = getJuniorResults(results);
         List<Result> seniorResults = getSeniorResults(results);
@@ -541,19 +599,28 @@ public class Backend {
         fileHandler.saveCompetitionResults(seniorResults, "src/CSV/CompetitionResults_O18.CSV");
     }
 
+    public void saveAll() throws IOException {
+        saveUsers();
+        saveCompetitions();
+        saveTrainingResults(trainingResults);
+        saveCompetitionResults(getAllCompetitionResults());
+        saveMembershipPayments();
+
+    }
+
     public void loadUsers() throws IOException {
+        users.clear();
         users.addAll(fileHandler.loadAdministrator("src/CSV/Administrator.CSV"));
-
         users.addAll(fileHandler.loadTrainers("src/CSV/Trainers.CSV"));
-
         users.addAll(fileHandler.loadTreasurers("src/CSV/Treasurers.CSV"));
-
-        users.addAll(members);
+        users.addAll(fileHandler.loadMembers("src/CSV/Members.CSV"));
     }
 
     public void loadTrainingResults() throws IOException {
         List<Result> juniorResults = fileHandler.loadResults("src/CSV/TrainingResults_U18.CSV");
         List<Result> seniorResults = fileHandler.loadResults("src/CSV/TrainingResults_O18.CSV");
+
+        trainingResults.clear();
 
         trainingResults.addAll(juniorResults);
         trainingResults.addAll(seniorResults);
@@ -582,6 +649,14 @@ public class Backend {
                 competitions.add(senior);
             }
         }
+    }
+    public void loadMembershipPayments() throws IOException {
+        List<MembershipPayment> payments = fileHandler.loadMembershipPayment("src/CSV/MembershipPayments.CSV");
+        membershipFeeService.loadMembershipPayments(payments);
+    }
+
+    public void saveMembershipPayments() throws IOException {
+        fileHandler.saveMembershipPayments(membershipFeeService.getMembershipPayments(), "src/CSV/MembershipPayments.CSV");
     }
 }
 
