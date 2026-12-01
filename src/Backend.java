@@ -5,7 +5,10 @@ import CSV.FileHandler;
 import Membership.MembershipFeeService;
 import Membership.MembershipPayment;
 import User_And_Member.*;
-import Membership.MembershipPayment;
+import Messages.Message;
+import Messages.MessageService;
+import Messages.MessageType;
+
 
 import java.io.IOException;
 import java.time.LocalDate;
@@ -20,6 +23,7 @@ public class Backend {
 
     ConsoleUI ui;
     private final MembershipFeeService membershipFeeService = new MembershipFeeService();
+    private final MessageService messageService = new MessageService();
 
     public Backend() throws IOException {
 
@@ -656,6 +660,19 @@ public class Backend {
 
     public void saveMembershipPayments() throws IOException {
         fileHandler.saveMembershipPayments(membershipFeeService.getMembershipPayments(), "src/CSV/MembershipPayments.CSV");
+    }
+
+    public void sendMessages(String senderEmail, String receiverEmail, MessageType messageType, String content){
+        messageService.sendMessages(senderEmail, receiverEmail, messageType, content);
+    }
+
+    public List<Message> getMessagesForUser(String email){
+        return messageService.getMessagesForUser(email);
+    }
+
+    public void markMessagesAsRead(int messageId){
+        messageService.markAsRead(messageId);
+
     }
 }
 

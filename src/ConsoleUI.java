@@ -4,6 +4,8 @@ import Membership.MembershipPayment;
 import User_And_Member.*;
 import java.io.IOException;
 import java.time.LocalDate;
+import Messages.Message;
+import java.util.List;
 
 public class ConsoleUI {
     Backend backend;
@@ -80,7 +82,8 @@ public class ConsoleUI {
                 1. Create new member.
                 2. Edit existing member.
                 3. Remove member.
-                4. Go back
+                4. Inbox
+                5. Go back
                 """);
         return Integer.parseInt(IO.readln("Input..."));
     }
@@ -93,8 +96,36 @@ public class ConsoleUI {
                 case 1 -> createMember(email, password);
                 case 2 -> editMember();
                 case 3 -> removeMember();
-                case 4 -> running = false;
+                case 4 -> adminInbox(email);
+                case 5 -> running = false;
                 default -> IO.println("Give the right input...");
+            }
+        }
+    }
+
+    public void adminInbox(String email){
+        List<Message> messages = backend.getMessagesForUser(email);
+
+        if (messages.isEmpty()){
+            IO.println("Your inbox is empty");
+            return;
+        }
+
+        for (Message message : messages){
+            IO.println("""
+                -------------------------
+                Message ID: %d
+                From: %s
+                Type: %s
+                Date: %s
+                Status: %s
+                Message: %s
+                -------------------------
+                """.formatted(message.getMessageId(), message.getSenderEmail(), message.getMessageType(), message.getCreatedAt(), message.isRead() ? "Read" : "Unread", message.getContent()
+            ));
+
+            if (!message.isRead()){
+                backend.markMessagesAsRead(message.getMessageId());
             }
         }
     }
