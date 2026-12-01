@@ -1,6 +1,6 @@
 package Messages;
 
-import java.time.LocalDate;
+
 import java.time.LocalDateTime;
 
 public class Message {
@@ -19,7 +19,7 @@ public class Message {
         this.receiverEmail = receiverEmail;
         this.messageType = messageType;
         this.content = content;
-        this.createdAt = LocalDateTime.now();
+        this.createdAt = createdAt;
         this.read = false;
     }
 

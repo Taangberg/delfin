@@ -5,7 +5,10 @@ import java.util.List;
 public class MessageService {
 
     private final List<Message> messages = new ArrayList<>();
+    public static final String TREASURER_INBOX = "TREASURER";
+    public static final String ADMIN_INBOX = "ADMIN";
     private int nextMessageId = 1;
+
 
     public void sendMessages(String senderEmail, String receiverEmail, MessageType messageType, String content){
         Message message = new Message(nextMessageId++, senderEmail, receiverEmail, messageType, content, java.time.LocalDateTime.now());

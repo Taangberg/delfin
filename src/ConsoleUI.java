@@ -1,6 +1,8 @@
 import Competition.Competition;
 import Disciplines.Disciplines;
 import Membership.MembershipPayment;
+import Messages.MessageService;
+import Messages.MessageType;
 import User_And_Member.*;
 import java.io.IOException;
 import java.time.LocalDate;
@@ -83,7 +85,8 @@ public class ConsoleUI {
                 2. Edit existing member.
                 3. Remove member.
                 4. Inbox
-                5. Go back
+                5. Send message
+                6. Go back
                 """);
         return Integer.parseInt(IO.readln("Input..."));
     }
@@ -96,14 +99,15 @@ public class ConsoleUI {
                 case 1 -> createMember(email, password);
                 case 2 -> editMember();
                 case 3 -> removeMember();
-                case 4 -> adminInbox(email);
-                case 5 -> running = false;
+                case 4 -> showInbox(MessageService.ADMIN_INBOX);
+                case 5 -> sendMessages(email, MessageService.TREASURER_INBOX);
+                case 6 -> running = false;
                 default -> IO.println("Give the right input...");
             }
         }
     }
 
-    public void adminInbox(String email){
+    public void showInbox(String email){
         List<Message> messages = backend.getMessagesForUser(email);
 
         if (messages.isEmpty()){
@@ -191,7 +195,9 @@ public class ConsoleUI {
             5. view members with paid membership
             6. Register membership payment
             7. Create payments for all members
-            8. Go Back
+            8. Inbox
+            9. Send message
+            10. Go Back
             """);
 
         return Integer.parseInt(IO.readln("Input..."));
@@ -236,7 +242,9 @@ public class ConsoleUI {
                     int created = backend.createPaymentsForAllMembers(year);
                     IO.println(created + " payments created.");
                 }
-                case 8 -> running = false;
+                case 8 -> showInbox(MessageService.TREASURER_INBOX);
+                case 9 -> sendMessages(MessageService.TREASURER_INBOX, MessageService.ADMIN_INBOX);
+                case 10 -> running = false;
                 default -> IO.println("Invalid input.");
             }
             IO.println();
@@ -533,6 +541,17 @@ public class ConsoleUI {
                 IO.println("Invalid input. Please enter a valid member number.");
             }
         }
+    }
+
+    public void sendMessages(String senderEmail, String receiverEmail){
+        String content = IO.readln("Write your message: ").trim();
+        if (content.isEmpty()) {
+            IO.println("Message cannot be empty.");
+            return;
+        }
+        backend.sendMessages(senderEmail, receiverEmail, MessageType.GENERAL_MESSAGE, content);
+        IO.println("Message sent.");
+
     }
 
 }
