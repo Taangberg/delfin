@@ -9,6 +9,7 @@ public class Member extends User {
     LocalDate birthday;
     int memberNumber;
     MemberType memberType;
+    private boolean active;
 
     public Member(String name, String lastName, String email, String password, LocalDate birthday, int memberNumber, MemberType memberType, LockedPassword passwordStatus) {
         this.name = name;
@@ -17,6 +18,7 @@ public class Member extends User {
         this.birthday = birthday;
         this.memberNumber = memberNumber;
         this.memberType = memberType;
+        this.active = true;
     }
 
     public String getName() {
@@ -85,6 +87,14 @@ public class Member extends User {
 
     public void setMemberType(MemberType newMemberType) {
         memberType = newMemberType;
+    }
+
+    public boolean isActive() {
+        return active;
+    }
+
+    public void setActive(boolean active) {
+        this.active = active;
     }
 
     public String toString() {

@@ -46,7 +46,7 @@ public class FileHandlerTest {
         Path testFile = tempDir.resolve("Members.CSV");
 
         List<Member> members = new ArrayList<>();
-        Member member = new Member("Stein", "Bagger", "stein@mail.dk", "password123", LocalDate.of(1970, 5, 14), 1234, MemberType.COMPETITOR);
+        Member member = new Member("Stein", "Bagger", "stein@mail.dk", "password123", LocalDate.of(1970, 5, 14), 1234, MemberType.COMPETITOR, LockedPassword.UNLOCKED_PASSWORD);
         members.add(member);
 
         //Act
@@ -86,7 +86,7 @@ public class FileHandlerTest {
         Path testFile = tempDir.resolve("Administrator.CSV");
 
         List<Administrator> administrator = new ArrayList<>();
-        Administrator admin = new Administrator("stein@mail.dk", "1234");
+        Administrator admin = new Administrator("stein@mail.dk", "1234", LockedPassword.UNLOCKED_PASSWORD);
         administrator.add(admin);
 
         //Act
@@ -122,7 +122,7 @@ public class FileHandlerTest {
         Path testFile = tempDir.resolve("Trainers.CSV");
 
         List<Trainer> trainers = new ArrayList<>();
-        Trainer trainer = new Trainer("stein@mail.dk", "1234");
+        Trainer trainer = new Trainer("stein@mail.dk", "1234", LockedPassword.UNLOCKED_PASSWORD);
         trainers.add(trainer);
 
         //Act
@@ -158,7 +158,7 @@ public class FileHandlerTest {
         Path testFile = tempDir.resolve("Treasurers.CSV");
 
         List<Treasurer> treasurers = new ArrayList<>();
-        Treasurer treasurer = new Treasurer("stein@mail.dk", "1234");
+        Treasurer treasurer = new Treasurer("stein@mail.dk", "1234", LockedPassword.UNLOCKED_PASSWORD);
         treasurers.add(treasurer);
 
         //Act
