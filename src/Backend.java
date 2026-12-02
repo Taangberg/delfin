@@ -64,7 +64,7 @@ public class Backend {
         } else if (loggedInUser instanceof Treasurer) {
             ui.treasurerRun();
         } else if (loggedInUser instanceof Member member) {
-            ui.memberRun(member, email);
+            ui.memberRun(member);
         }
         return "SUCCESS";
     }
@@ -119,137 +119,61 @@ public class Backend {
     }
 
     public ArrayList<Result> viewTimes(Age chosenAge, Disciplines input) {
-        ArrayList<Result> backCrawl = new ArrayList<>();
-        ArrayList<Result> breastSwimming = new ArrayList<>();
-        ArrayList<Result> butterfly = new ArrayList<>();
-        ArrayList<Result> crawl = new ArrayList<>();
+        ArrayList<Result> results = new ArrayList<>();
 
-        if (trainingResults.isEmpty()) {
-            return null;
-        }
         for (Result result : trainingResults) {
-            switch (chosenAge) {
-                case UNDER_AGE -> {
-                    if (getAge(result.getMemberNumber()) < 18) {
-                        switch (result.getDiscipline()) {
-                            case BACKCRAWL -> {
-                                backCrawl.add(result);
-                            }
-                            case BREASTSWIMMING -> {
-                                breastSwimming.add(result);
-                            }
-                            case BUTTERFLY -> {
-                                butterfly.add(result);
-                            }
-                            case CRAWL -> {
-                                crawl.add(result);
-                            }
-                        }
-                    }
-                }
-                case ADULT_AGE -> {
-                    if (getAge(result.getMemberNumber()) >= 18) {
-                        switch (result.getDiscipline()) {
-                            case BACKCRAWL -> {
-                                backCrawl.add(result);
-                            }
-                            case BREASTSWIMMING -> {
-                                breastSwimming.add(result);
-                            }
-                            case BUTTERFLY -> {
-                                butterfly.add(result);
-                            }
-                            case CRAWL -> {
-                                crawl.add(result);
-                            }
-                        }
-                    }
-                }
-            }
-            switch (input) {
-                case BACKCRAWL -> {
-                    return backCrawl;
-                }
-                case BREASTSWIMMING -> {
-                    return breastSwimming;
-                }
-                case BUTTERFLY -> {
-                    return butterfly;
-                }
-                case CRAWL -> {
-                    return crawl;
+            boolean isJunior = isJuniorResult(result);
+
+            if ((chosenAge == Age.UNDER_AGE && isJunior) || (chosenAge == Age.ADULT_AGE && !isJunior)) {
+
+                if (result.getDiscipline() == input) {
+                    results.add(result);
                 }
             }
         }
-        return null;
+
+        return results;
     }
 
     public ArrayList<Result> viewCompTimes(Age chosenAge, Disciplines input) {
-        ArrayList<Result> backCrawl = new ArrayList<>();
-        ArrayList<Result> breastSwimming = new ArrayList<>();
-        ArrayList<Result> butterfly = new ArrayList<>();
-        ArrayList<Result> crawl = new ArrayList<>();
+        ArrayList<Result> results = new ArrayList<>();
 
-        if (competitions.isEmpty()) {
-            return null;
-        }
-        for (int i = 0; i < competitions.size(); i++) {
-            for (Result result : competitions.get(i).getResults()) {
-                switch (chosenAge) {
-                    case UNDER_AGE -> {
-                        if (getAge(result.getMemberNumber()) < 18) {
-                            switch (result.getDiscipline()) {
-                                case BACKCRAWL -> {
-                                    backCrawl.add(result);
-                                }
-                                case BREASTSWIMMING -> {
-                                    breastSwimming.add(result);
-                                }
-                                case BUTTERFLY -> {
-                                    butterfly.add(result);
-                                }
-                                case CRAWL -> {
-                                    crawl.add(result);
-                                }
-                            }
-                        }
-                    }
-                    case ADULT_AGE -> {
-                        if (getAge(result.getMemberNumber()) >= 18) {
-                            switch (result.getDiscipline()) {
-                                case BACKCRAWL -> {
-                                    backCrawl.add(result);
-                                }
-                                case BREASTSWIMMING -> {
-                                    breastSwimming.add(result);
-                                }
-                                case BUTTERFLY -> {
-                                    butterfly.add(result);
-                                }
-                                case CRAWL -> {
-                                    crawl.add(result);
-                                }
-                            }
-                        }
+        for (Competition competition : competitions) {
+            for (Result result : competition.getResults()) {
+                boolean isJunior = isJuniorResult(result);
+
+                if ((chosenAge == Age.UNDER_AGE && isJunior) || (chosenAge == Age.ADULT_AGE && !isJunior)) {
+
+                    if (result.getDiscipline() == input) {
+                        results.add(result);
                     }
                 }
             }
         }
-        switch (input) {
-            case BACKCRAWL -> {
-                return backCrawl;
+
+        return results;
+    }
+
+    public void printCompetitionTimes(Age chosenAge, Disciplines discipline) {
+        boolean found = false;
+
+        for (Competition competition : competitions) {
+            for (Result result : competition.getResults()) {
+                boolean isJunior = isJuniorResult(result);
+
+                if (chosenAge == Age.UNDER_AGE && isJunior || chosenAge == Age.ADULT_AGE && !isJunior) {
+                    if (result.getDiscipline() == discipline) {
+                        IO.println("Competition: " + competition.getArrangement());
+                        IO.println("Location: " + competition.getLocation());
+                        IO.println(result);
+                        found = true;
+                    }
+                }
             }
-            case BREASTSWIMMING -> {
-                return breastSwimming;
-            }
-            case BUTTERFLY -> {
-                return butterfly;
-            }
-            case CRAWL -> {
-                return crawl;
+            if (!found) {
+                IO.println("No results found.");
             }
         }
-        return null;
     }
 
     public void createResult(String trainerEmail, String trainerPassword, Disciplines disciplines, int resultHour, int resultMinute, int resultSecond, LocalDate resultDate, int memberNumber) {
@@ -264,90 +188,52 @@ public class Backend {
         competitions.add(competition);
     }
 
-    public void createCompResult(String trainerEmail, String trainerPassword, Disciplines disciplines, int competitionID, int resultHour, int resultMinute, int resultSecond, LocalDate resultDate, int memberNumber) {
+    public void createCompResult(String trainerEmail, String trainerPassword, Disciplines disciplines, int competitionID, int resultHour, int resultMinute, int resultSecond, int memberNumber) {
         Trainer trainer = new Trainer(trainerEmail, trainerPassword, LockedPassword.UNLOCKED_PASSWORD);
-        Result result = trainer.createResult(disciplines, resultHour, resultMinute, resultSecond, resultDate, memberNumber);
+
         for (Competition competition : competitions) {
             if (competition.getCompetitionID() == competitionID) {
-                competition.getResults().add(result);
+
+                Result result = trainer.createResult(disciplines, resultHour, resultMinute, resultSecond, competition.getDate(), memberNumber);
+                competition.addResult(result);
+                return;
             }
         }
+        IO.println("Competition not found.");
     }
 
-    public ArrayList<Result> viewMembertimes(int choice, Disciplines input, Member member) {
-        ArrayList<Result> backCrawl = new ArrayList<>();
-        ArrayList<Result> breastSwimming = new ArrayList<>();
-        ArrayList<Result> butterfly = new ArrayList<>();
-        ArrayList<Result> crawl = new ArrayList<>();
+    public ArrayList<Result> viewMembertimes(Disciplines input, Member member) {
+        ArrayList<Result> results = new ArrayList<>();
 
-        if (trainingResults.isEmpty() || competitions.isEmpty()) {
-            return null;
-        }
-
-        int memberNumber = member.getMemberNumber();
-
-        switch (choice) {
-            case 1 -> {
-                for (Result result : trainingResults) {
-                    if (memberNumber == result.getMemberNumber()) {
-                        switch (result.getDiscipline()) {
-                            case BACKCRAWL -> {
-                                backCrawl.add(result);
-                            }
-                            case BREASTSWIMMING -> {
-                                breastSwimming.add(result);
-                            }
-                            case BUTTERFLY -> {
-                                butterfly.add(result);
-                            }
-                            case CRAWL -> {
-                                crawl.add(result);
-                            }
-                        }
-                    }
-                }
-            }
-            case 2 -> {
-                for (int i = 0; i < competitions.size(); i++) {
-                    for (Result result : competitions.get(i).getResults()) {
-                        if (memberNumber == result.getMemberNumber()) {
-                            switch (result.getDiscipline()) {
-                                case BACKCRAWL -> {
-                                    backCrawl.add(result);
-                                }
-                                case BREASTSWIMMING -> {
-                                    breastSwimming.add(result);
-                                }
-                                case BUTTERFLY -> {
-                                    butterfly.add(result);
-                                }
-                                case CRAWL -> {
-                                    crawl.add(result);
-                                }
-                            }
-                        }
-                    }
-                }
-
-
-                switch (input) {
-                    case BACKCRAWL -> {
-                        return backCrawl;
-                    }
-                    case BREASTSWIMMING -> {
-                        return breastSwimming;
-                    }
-                    case BUTTERFLY -> {
-                        return butterfly;
-                    }
-                    case CRAWL -> {
-                        return crawl;
-                    }
-                }
+        for (Result result : trainingResults) {
+            if (result.getMemberNumber() == member.getMemberNumber()
+                    && result.getDiscipline() == input) {
+                results.add(result);
             }
         }
-        return null;
+
+        return results;
     }
+
+    public void printMemberCompetitionTimes(Disciplines input, Member member) {
+        boolean found = false;
+
+        for (Competition competition : competitions) {
+            for (Result result : competition.getResults()) {
+
+                if (result.getMemberNumber() == member.getMemberNumber() && result.getDiscipline() == input) {
+
+                        IO.println("Competition: " + competition.getArrangement());
+                        IO.println("Location: " + competition.getLocation());
+                        IO.println(result);
+                        found = true;
+                    }
+                }
+            }
+            if (!found) {
+                IO.println("No results found.");
+            }
+        }
 
     public void changeCompetitorStatus(String email, String password, int memberNumber, boolean choice) {
         Trainer trainer = new Trainer(email, password, LockedPassword.UNLOCKED_PASSWORD);
@@ -366,7 +252,7 @@ public class Backend {
     public boolean printInactiveMembers() {
         boolean found = false;
         for (User user : users) {
-            if(user instanceof Member member && !member.isActive()) {
+            if (user instanceof Member member && !member.isActive()) {
                 IO.println(member);
                 ui.printSeparator();
                 found = true;
@@ -389,12 +275,17 @@ public class Backend {
         return null;
     }
 
-    public void printCompetitions() {
-        for (Competition competition : competitions) {
-            if (!competitions.isEmpty()) {
-                ui.printCompetitions(competition);
-            }
+    public boolean printCompetitions() {
+        if (competitions.isEmpty()) {
+            IO.println("No competitions found.");
+            return false;
         }
+
+        for (Competition competition : competitions) {
+            IO.println(competition);
+        }
+
+        return true;
     }
 
     public int getAge(int memberNumber) {
@@ -561,28 +452,8 @@ public class Backend {
     }
 
     public void saveCompetitions() throws IOException {
-        List<Competition> juniorCompetitions = new ArrayList<>();
-        List<Competition> seniorCompetitions = new ArrayList<>();
+        fileHandler.saveCompetitions(competitions, "src/CSV/Competitions.CSV");
 
-        for (Competition competition : competitions) {
-            boolean hasJunior = false;
-            boolean hasSenior = false;
-            for (Result result : competition.getResults()) {
-                if (isJuniorResult(result)) {
-                    hasJunior = true;
-                } else {
-                    hasSenior = true;
-                }
-            }
-            if (hasJunior) {
-                juniorCompetitions.add(competition);
-            }
-            if (hasSenior) {
-                seniorCompetitions.add(competition);
-            }
-        }
-        fileHandler.saveCompetitions(juniorCompetitions, "src/CSV/Competitions_U18.CSV");
-        fileHandler.saveCompetitions(seniorCompetitions, "src/CSV/Competitions_O18.CSV");
     }
 
     public void saveTrainingResults(List<Result> results) throws IOException {
@@ -629,28 +500,16 @@ public class Backend {
     }
 
     public void loadCompetitions() throws IOException {
-        List<Competition> juniorCompetitions = fileHandler.loadCompetitionsWithResults("src/CSV/Competitions_U18.CSV", "src/CSV/CompetitionResults_U18.CSV");
-        List<Competition> seniorCompetitions = fileHandler.loadCompetitionsWithResults("src/CSV/Competitions_O18.CSV", "src/CSV/CompetitionResults_O18.CSV");
+        List<Competition> loadedCompetitions = fileHandler.loadCompetitions("src/CSV/Competitions.CSV");
+        List<CompetitionResult> juniorResults = fileHandler.loadCompetitionResults("src/CSV/CompetitionResults_U18.CSV");
+        List<CompetitionResult> seniorResults = fileHandler.loadCompetitionResults("src/CSV/CompetitionResults_O18.CSV");
+
+        fileHandler.connectCompetitionResults(loadedCompetitions, juniorResults);
+
+        fileHandler.connectCompetitionResults(loadedCompetitions, seniorResults);
 
         competitions.clear();
-        competitions.addAll(juniorCompetitions);
-
-        for (Competition senior : seniorCompetitions) { //løkken tjekker om der allerede er blevet tilføjet et stævne med samme id fra juniors
-            Competition existingCompetition = null;
-
-            for (Competition competition : competitions) {
-                if (competition.getCompetitionID() == senior.getCompetitionID()) {
-                    existingCompetition = competition;
-                    break;
-                }
-            }
-
-            if (existingCompetition != null) {
-                existingCompetition.getResults().addAll(senior.getResults());
-            } else {
-                competitions.add(senior);
-            }
-        }
+        competitions.addAll(loadedCompetitions);
     }
 
     public void loadMembershipPayments() throws IOException {
@@ -662,4 +521,3 @@ public class Backend {
         fileHandler.saveMembershipPayments(membershipFeeService.getMembershipPayments(), "src/CSV/MembershipPayments.CSV");
     }
 }
-

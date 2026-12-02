@@ -1,11 +1,12 @@
 import Competition.Competition;
-import Disciplines.Disciplines;
+import Disciplines.*;
 import Membership.MembershipPayment;
 import User_And_Member.*;
 
 import java.io.IOException;
 import java.time.LocalDate;
 import java.time.format.DateTimeParseException;
+import java.util.List;
 
 public class ConsoleUI {
     Backend backend;
@@ -99,7 +100,7 @@ public class ConsoleUI {
                 4. Activate member
                 5. Go back
                 """);
-        return inputInt("Input: ");
+        return inputInt();
     }
 
     public void adminRun(String email, String password) throws IOException {
@@ -126,7 +127,7 @@ public class ConsoleUI {
     public void editMember() {
         IO.println("--- Members ---");
         backend.printMembers();
-        int memberNumber = inputInt("Input member number: ");
+        int memberNumber = inputMemberNumber();
         boolean running = true;
 
         Member member = backend.printMember(memberNumber);
@@ -144,7 +145,7 @@ public class ConsoleUI {
                     5. Password: %s
                     6. End
                     """, member.getName(), member.getLastName(), member.getEmail(), member.getMemberType(), member.getPassword()));
-            int choice = inputInt("Input: ");
+            int choice = inputInt();
             EditMember editChoice = null;
             switch (choice) {
                 case 1 -> editChoice = EditMember.FIRSTNAME;
@@ -163,7 +164,7 @@ public class ConsoleUI {
 
     public void inactivateMember() {
         backend.printMembers();
-        int memberNumber = inputInt("Input member number: ");
+        int memberNumber = inputMemberNumber();
         Member member = backend.printMember(memberNumber);
 
         if (member == null) {
@@ -179,7 +180,7 @@ public class ConsoleUI {
         if (!backend.printInactiveMembers()) {
             return;
         }
-        int memberNumber = inputInt("Input member number: ");
+        int memberNumber = inputMemberNumber();
         Member member = backend.printMember(memberNumber);
 
         if (member == null) {
@@ -201,7 +202,7 @@ public class ConsoleUI {
                 4. Create Competition / Result time
                 5. Go back
                 """);
-        return inputInt("Input: ");
+        return inputInt();
     }
 
     public void trainerRun(String email, String password) {
@@ -212,7 +213,7 @@ public class ConsoleUI {
                 case 1 -> whichTimes();
                 case 2 -> {
                     backend.printMembers();
-                    int userInput = inputInt("Input member number: ");
+                    int userInput = inputMemberNumber();
                     IO.println("Write true or false, to select or deselect competitor status");
                     try {
                         backend.changeCompetitorStatus(email, password, userInput, Boolean.parseBoolean(IO.readln("true/false ")));
@@ -225,19 +226,34 @@ public class ConsoleUI {
 
                 case 4 -> {
                     IO.println("""
-                            1. View existing competitions...
-                            2. Create competition
+                            --- Competitions ---
+                            1. Add result to existing competition
+                            2. Create new competition
+                            3. Go back
                             """);
-                    switch (inputInt("Input: ")) {
-                        case 1 -> {
-                            IO.println("To create a new time in a given competition, input the competitionID");
-                            backend.printCompetitions();
-                            createCompResult(email, password);
-                        }
-                        case 2 ->
-                                backend.createCompetition(email, password, IO.readln("Provide arrangement name: "), IO.readln("Provide location name: "), LocalDate.parse(IO.readln("Provide Date for competition: ")));
-                    }
 
+                    switch (inputInt()) {
+                        case 1 -> {
+                            if (backend.printCompetitions()) {
+                                createCompResult(email, password);
+                            }
+                        }
+
+                        case 2 -> {
+                            String arrangement = IO.readln("Arrangement name: ");
+                            String location = IO.readln("Location: ");
+                            LocalDate date = createResultDate();
+
+                            backend.createCompetition(email, password, arrangement, location, date);
+
+                            IO.println("Competition created successfully.");
+                        }
+
+                        case 3 -> {
+                            return;
+                        }
+                        default -> invalidInput();
+                    }
                 }
                 case 5 -> running = false;
                 default -> invalidInput();
@@ -250,46 +266,53 @@ public class ConsoleUI {
                 1. Normal excercises
                 2. Competition times
                 """);
-        int input = inputInt("Input: ");
+        int input = inputInt();
         if (input == 1) {
-            IO.println(backend.viewTimes(printChooseMemberAgeGroup(), chooseDisciplines()));
+            printResults(backend.viewTimes(printChooseMemberAgeGroup(), chooseDisciplines()));
         } else if (input == 2) {
-            IO.println(backend.viewCompTimes(printChooseMemberAgeGroup(), chooseDisciplines()));
+            backend.printCompetitionTimes(printChooseMemberAgeGroup(), chooseDisciplines());
         }
     }
 
     public void createResult(String email, String password) {
-        int memberNumber = inputInt("Input member number: ");
+        backend.printMembers();
+        int memberNumber = inputMemberNumber();
         backend.createResult(email, password, chooseDisciplines(), inputTimes(1), inputTimes(2), inputTimes(3), createResultDate(), memberNumber);
     }
 
     public void createCompResult(String email, String password) {
-        int competitionID = inputInt("Input Competition ID: ");
-        int memberNumber = inputInt("Input member number: ");
-        backend.createCompResult(email, password, chooseDisciplines(), competitionID, inputTimes(1), inputTimes(2), inputTimes(3), createResultDate(), memberNumber);
+        backend.printMembers();
+        int competitionID = Integer.parseInt(IO.readln("Input competition id: "));
+        int memberNumber = inputMemberNumber();
+        backend.createCompResult(email, password, chooseDisciplines(), competitionID, inputTimes(1), inputTimes(2), inputTimes(3), memberNumber);
     }
 
     public int inputTimes(int i) {
         switch (i) {
             case 1 -> {
-                return inputInt("Input amount of hours: ");
+                return Integer.parseInt(IO.readln("Input amount of hours: "));
             }
             case 2 -> {
-                return inputInt("Input amount of minutes: ");
+                return Integer.parseInt(IO.readln("Input amount of minutes: "));
             }
             case 3 -> {
-                return inputInt("Input amount of seconds: ");
+                return Integer.parseInt(IO.readln("Input amount of seconds: "));
             }
         }
         return 0;
     }
 
     public LocalDate createResultDate() {
-        return LocalDate.parse(IO.readln("Input Result Date in format (YYYY-MM-DD): "));
-    }
+        LocalDate resultDate = null;
 
-    public void printCompetitions(Competition competition) {
-        IO.println(competition);
+        while (resultDate == null) {
+            try {
+                resultDate = LocalDate.parse(IO.readln("Input date: YYYY-MM-DD "));
+            } catch (DateTimeParseException dtpe) {
+                invalidInput();
+            }
+        }
+        return resultDate;
     }
 
     public Age printChooseMemberAgeGroup() {
@@ -297,7 +320,7 @@ public class ConsoleUI {
                 1. Under 18.
                 2. Over 18.
                 """);
-        switch (inputInt("Input: ")) {
+        switch (inputInt()) {
             case 1 -> {
                 return Age.UNDER_AGE;
             }
@@ -317,7 +340,7 @@ public class ConsoleUI {
                 4. Crawl
                 """);
 
-        switch (inputInt("Input: ")) {
+        switch (inputInt()) {
             case 1 -> {
                 return Disciplines.BACKCRAWL;
             }
@@ -349,7 +372,7 @@ public class ConsoleUI {
                 8. Go Back
                 """);
 
-        return inputInt("Input:");
+        return inputInt();
     }
 
     public void treasurerRun() {
@@ -406,7 +429,7 @@ public class ConsoleUI {
                 2. Membership
                 3. Go back
                 """, member.getName()));
-        return inputInt("Input: ");
+        return inputInt();
     }
 
     public int membershipMenu() {
@@ -417,10 +440,10 @@ public class ConsoleUI {
                 3. Go back
                 """);
 
-        return inputInt("Input: ");
+        return inputInt();
     }
 
-    public void memberRun(Member member, String email) {
+    public void memberRun(Member member) {
         boolean running = true;
         while (running) {
             switch (memberMenu(member)) {
@@ -429,9 +452,12 @@ public class ConsoleUI {
                             1. Training times
                             2. Competition times
                             """);
-                    int choice = inputInt("Input: ");
-                    IO.println(backend.viewMembertimes(choice, chooseDisciplines(), member));
-
+                    int choice = inputInt();
+                   switch (choice) {
+                       case 1 -> printResults(backend.viewMembertimes(chooseDisciplines(), member));
+                       case 2 -> backend.printMemberCompetitionTimes(chooseDisciplines(), member);
+                       default -> IO.println("Invalid input.");
+                    }
                 }
                 case 2 -> {
                     boolean membershipRunning = true;
@@ -546,10 +572,21 @@ public class ConsoleUI {
         }
     }
 
+    public void printResults(List<Result> results) {
+        if (results == null || results.isEmpty()) {
+            IO.println("No results found.");
+            return;
+        }
+
+        for (Result result : results) {
+            IO.println(result);
+        }
+    }
+
     private int inputYear() {
         while (true) {
             try {
-                int year = inputInt("Input year: ");
+                int year = Integer.parseInt(IO.readln("Input year: "));
 
                 if (year > 0) {
                     return year;
@@ -565,23 +602,23 @@ public class ConsoleUI {
     private int inputMemberNumber() {
         while (true) {
             try {
-                int memberNumber = inputInt("Input member number: ");
+                int memberNumber = Integer.parseInt(IO.readln("Input member number: "));
 
                 if (memberNumber > 0) {
                     return memberNumber;
                 }
 
-                IO.println("Member number must be greater than 0.");
+                IO.println("Member number must be higher than 0.");
             } catch (NumberFormatException e) {
                 IO.println("Invalid input. Please enter a valid member number.");
             }
         }
     }
 
-    public int inputInt(String message) {
+    public int inputInt() {
         while (true) {
             try {
-                return Integer.parseInt(IO.readln(message));
+                return Integer.parseInt(IO.readln("Input: "));
             } catch (NumberFormatException nfe) {
                 IO.println("Invalid input. Please input number.");
             }
@@ -592,8 +629,8 @@ public class ConsoleUI {
         IO.println("Invalid input.");
     }
 
-        public void printSeparator () {
-            IO.println("-------------------------------------------------------------------------------------------------");
-        }
+    public void printSeparator() {
+        IO.println("-------------------------------------------------------------------------------------------------");
     }
+}
 

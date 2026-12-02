@@ -47,11 +47,16 @@ public class Competition {
     }
 
     public String toString(){
-        return String.format("""
-                Competition: %s
-                ID:
-                Location:
-                Date:
-                """, arrangement, competitionID, location, date);
+        return """
+            Competition: %s
+            ID: %d
+            Location: %s
+            Date: %s
+            """.formatted(
+                arrangement,
+                competitionID,
+                location,
+                date
+        );
     }
 }
