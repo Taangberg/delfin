@@ -115,7 +115,6 @@ public class Backend {
                         }
                         member.setMemberType(newType);
                     }
-                    member.setMemberType(newType);
                 } else if (editChoice == EditMember.PASSWORD) {
                     member.setPassword(ui.password());
                 }
@@ -134,137 +133,37 @@ public class Backend {
     }
 
     public ArrayList<Result> viewTimes(Age chosenAge, Disciplines input) {
-        ArrayList<Result> backCrawl = new ArrayList<>();
-        ArrayList<Result> breastSwimming = new ArrayList<>();
-        ArrayList<Result> butterfly = new ArrayList<>();
-        ArrayList<Result> crawl = new ArrayList<>();
+        ArrayList<Result> times = new ArrayList<>();
 
         if (trainingResults.isEmpty()) {
             return null;
         }
         for (Result result : trainingResults) {
-            switch (chosenAge) {
-                case UNDER_AGE -> {
-                    if (getAge(result.getMemberNumber()) < 18) {
-                        switch (result.getDiscipline()) {
-                            case BACKCRAWL -> {
-                                backCrawl.add(result);
-                            }
-                            case BREASTSWIMMING -> {
-                                breastSwimming.add(result);
-                            }
-                            case BUTTERFLY -> {
-                                butterfly.add(result);
-                            }
-                            case CRAWL -> {
-                                crawl.add(result);
-                            }
-                        }
-                    }
-                }
-                case ADULT_AGE -> {
-                    if (getAge(result.getMemberNumber()) >= 18) {
-                        switch (result.getDiscipline()) {
-                            case BACKCRAWL -> {
-                                backCrawl.add(result);
-                            }
-                            case BREASTSWIMMING -> {
-                                breastSwimming.add(result);
-                            }
-                            case BUTTERFLY -> {
-                                butterfly.add(result);
-                            }
-                            case CRAWL -> {
-                                crawl.add(result);
-                            }
-                        }
-                    }
-                }
-            }
-            switch (input) {
-                case BACKCRAWL -> {
-                    return backCrawl;
-                }
-                case BREASTSWIMMING -> {
-                    return breastSwimming;
-                }
-                case BUTTERFLY -> {
-                    return butterfly;
-                }
-                case CRAWL -> {
-                    return crawl;
+            if(result.getDiscipline() == input) {
+                if (checkAge(getAge(result.getMemberNumber()), chosenAge) == chosenAge) {
+                    times.add(result);
                 }
             }
         }
-        return null;
+        return resultsSortedByDate(times);
     }
 
     public ArrayList<Result> viewCompTimes(Age chosenAge, Disciplines input) {
-        ArrayList<Result> backCrawl = new ArrayList<>();
-        ArrayList<Result> breastSwimming = new ArrayList<>();
-        ArrayList<Result> butterfly = new ArrayList<>();
-        ArrayList<Result> crawl = new ArrayList<>();
+        ArrayList<Result> times = new ArrayList<>();
 
         if (competitions.isEmpty()) {
             return null;
         }
         for (int i = 0; i < competitions.size(); i++) {
             for (Result result : competitions.get(i).getResults()) {
-                switch (chosenAge) {
-                    case UNDER_AGE -> {
-                        if (getAge(result.getMemberNumber()) < 18) {
-                            switch (result.getDiscipline()) {
-                                case BACKCRAWL -> {
-                                    backCrawl.add(result);
-                                }
-                                case BREASTSWIMMING -> {
-                                    breastSwimming.add(result);
-                                }
-                                case BUTTERFLY -> {
-                                    butterfly.add(result);
-                                }
-                                case CRAWL -> {
-                                    crawl.add(result);
-                                }
-                            }
-                        }
-                    }
-                    case ADULT_AGE -> {
-                        if (getAge(result.getMemberNumber()) >= 18) {
-                            switch (result.getDiscipline()) {
-                                case BACKCRAWL -> {
-                                    backCrawl.add(result);
-                                }
-                                case BREASTSWIMMING -> {
-                                    breastSwimming.add(result);
-                                }
-                                case BUTTERFLY -> {
-                                    butterfly.add(result);
-                                }
-                                case CRAWL -> {
-                                    crawl.add(result);
-                                }
-                            }
-                        }
+                if(result.getDiscipline() == input) {
+                    if (checkAge(getAge(result.getMemberNumber()), chosenAge) == chosenAge) {
+                        times.add(result);
                     }
                 }
             }
         }
-        switch (input) {
-            case BACKCRAWL -> {
-                return backCrawl;
-            }
-            case BREASTSWIMMING -> {
-                return breastSwimming;
-            }
-            case BUTTERFLY -> {
-                return butterfly;
-            }
-            case CRAWL -> {
-                return crawl;
-            }
-        }
-        return null;
+        return resultsSortedByDate(times);
     }
 
     public void createResult(String trainerEmail, String trainerPassword, Disciplines disciplines, int resultHour, int resultMinute, int resultSecond, LocalDate resultDate, int memberNumber){
@@ -290,10 +189,7 @@ public class Backend {
     }
 
     public ArrayList<Result> viewMembertimes(int choice, Disciplines input, Member member) {
-        ArrayList<Result> backCrawl = new ArrayList<>();
-        ArrayList<Result> breastSwimming = new ArrayList<>();
-        ArrayList<Result> butterfly = new ArrayList<>();
-        ArrayList<Result> crawl = new ArrayList<>();
+        ArrayList<Result> times = new ArrayList<>();
 
         if (trainingResults.isEmpty() || competitions.isEmpty()) {
             return null;
@@ -305,19 +201,8 @@ public class Backend {
             case 1 -> {
                 for (Result result : trainingResults) {
                     if (memberNumber == result.getMemberNumber()) {
-                        switch (result.getDiscipline()) {
-                            case BACKCRAWL -> {
-                                backCrawl.add(result);
-                            }
-                            case BREASTSWIMMING -> {
-                                breastSwimming.add(result);
-                            }
-                            case BUTTERFLY -> {
-                                butterfly.add(result);
-                            }
-                            case CRAWL -> {
-                                crawl.add(result);
-                            }
+                        if (result.getDiscipline() == input) {
+                            times.add(result);
                         }
                     }
                 }
@@ -326,44 +211,17 @@ public class Backend {
                 for (int i = 0; i < competitions.size(); i++) {
                     for (Result result : competitions.get(i).getResults()) {
                         if (memberNumber == result.getMemberNumber()) {
-                            switch (result.getDiscipline()) {
-                                case BACKCRAWL -> {
-                                    backCrawl.add(result);
-                                }
-                                case BREASTSWIMMING -> {
-                                    breastSwimming.add(result);
-                                }
-                                case BUTTERFLY -> {
-                                    butterfly.add(result);
-                                }
-                                case CRAWL -> {
-                                    crawl.add(result);
-                                }
+                            if (result.getDiscipline() == input) {
+                                times.add(result);
                             }
                         }
                     }
                 }
 
-
-                switch (input) {
-                    case BACKCRAWL -> {
-                        return backCrawl;
-                    }
-                    case BREASTSWIMMING -> {
-                        return breastSwimming;
-                    }
-                    case BUTTERFLY -> {
-                        return butterfly;
-                    }
-                    case CRAWL -> {
-                        return crawl;
-                    }
-                }
             }
         }
-        return null;
+        return resultsSortedByDate(times);
     }
-
 
 
 
@@ -401,6 +259,22 @@ public class Backend {
 
     public int getAge(int memberNumber) {
         return printMember(memberNumber).getAge();
+    }
+
+    public Age checkAge(int resultAge, Age ageGroupChosen){
+        switch (ageGroupChosen){
+            case ADULT_AGE -> {
+                if(resultAge >= 18){
+                    return Age.ADULT_AGE;
+                }
+            }
+            case UNDER_AGE -> {
+                if(resultAge < 18){
+                    return Age.UNDER_AGE;
+                }
+            }
+        }
+        return null;
     }
 
     public int calculateTotalExpectedIncome() {
@@ -676,5 +550,16 @@ public class Backend {
         messageService.markAsRead(messageId);
 
     }
+
+    public ArrayList<Result> resultsSortedByDate(ArrayList<Result> results){
+        results.sort(new ResultDateComparator());
+        return results;
+    }
+    public ArrayList<Result> resultsSortedByMinutes(ArrayList<Result> results){
+        results.sort(new ResultMinuteComparator());
+        return results;
+    }
+
+
 }
 

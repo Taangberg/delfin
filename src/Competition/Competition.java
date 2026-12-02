@@ -49,9 +49,9 @@ public class Competition {
     public String toString(){
         return String.format("""
                 Competition: %s
-                ID:
-                Location:
-                Date:
+                ID: %d
+                Location: %s
+                Date: %s
                 """, arrangement, competitionID, location, date);
     }
 }

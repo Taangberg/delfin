@@ -1,5 +1,5 @@
 import Competition.Competition;
-import Disciplines.Disciplines;
+import Disciplines.*;
 import Membership.MembershipPayment;
 import Messages.MessageService;
 import Messages.MessageType;
@@ -7,6 +7,8 @@ import User_And_Member.*;
 import java.io.IOException;
 import java.time.LocalDate;
 import Messages.Message;
+
+import java.util.ArrayList;
 import java.util.List;
 
 public class ConsoleUI {
@@ -318,10 +320,29 @@ public class ConsoleUI {
                 1. Normal excercises
                 2.Competition times
                 """);
-        if (Integer.parseInt(IO.readln("Input...")) == 1) {
-            IO.println(backend.viewTimes(printChooseMemberAgeGroup(), chooseDisciplines()));
-        } else if(Integer.parseInt(IO.readln("Input..."))==2){
-            IO.println(backend.viewCompTimes(printChooseMemberAgeGroup(), chooseDisciplines()));
+        int input = Integer.parseInt(IO.readln("Input..."));
+        Disciplines chosenDiscipline = chooseDisciplines();
+        Age chosenAge = printChooseMemberAgeGroup();
+        if (input == 1) {
+            ArrayList<Result> results = backend.viewTimes(chosenAge, chosenDiscipline);
+            IO.println(results);
+            IO.println("""
+                    Sort by Quickest times?
+                    [Press 1]
+                    """);
+            if(Integer.parseInt(IO.readln("Input... ")) == 1){
+                sortTimesByMinutes(results);
+            }
+        } else if(input==2){
+            ArrayList<Result> results = backend.viewCompTimes(chosenAge, chosenDiscipline);
+            IO.println(results);
+            IO.println("""
+                    Sort by Quickest times?
+                    [Press 1]
+                    """);
+            if(Integer.parseInt(IO.readln("Input... ")) == 1){
+                sortTimesByMinutes(results);
+            }
         }
     }
 
@@ -552,6 +573,27 @@ public class ConsoleUI {
         backend.sendMessages(senderEmail, receiverEmail, MessageType.GENERAL_MESSAGE, content);
         IO.println("Message sent.");
 
+    }
+
+    public void sortTimesByMinutes(ArrayList<Result> results){
+        IO.println(backend.resultsSortedByMinutes(results));
+        IO.println("""
+                    Sort by times by newest date?
+                    [Press 1]
+                    """);
+        if(Integer.parseInt(IO.readln("Input... ")) == 1){
+            sortTimesByDate(results);
+        }
+    }
+    public void sortTimesByDate(ArrayList<Result> results){
+        IO.println(backend.resultsSortedByDate(results));
+        IO.println("""
+                    Sort by Quickest times?
+                    [Press 1]
+                    """);
+        if(Integer.parseInt(IO.readln("Input... ")) == 1){
+            sortTimesByMinutes(results);
+        }
     }
 
 }

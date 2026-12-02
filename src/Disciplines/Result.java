@@ -1,5 +1,6 @@
 package Disciplines;
 
+import java.text.DecimalFormat;
 import java.time.LocalDate;
 
 public class
@@ -32,6 +33,13 @@ Result {
         return resultSeconds;
     }
 
+    public Double getResultTotalMinutes(){
+        int minutes = getResultMinutes();
+        int hours = getResultHours()*60;
+        double seconds = getResultSeconds()/60.00;
+        return minutes+hours+seconds;
+    }
+
     public LocalDate getResultDate() {
         return resultDate;
     }
@@ -47,9 +55,9 @@ Result {
     public String toString(){
         return String.format("""
                 Discpline: %s
-                Time done in: [%n:%n:%n]
+                Time done in: [%d:%d:%d]
                 Date: %s
-                Membernumber: %n
+                Membernumber: %d
                 """, discipline, resultHours, resultMinutes, resultSeconds, resultDate, memberNumber);
     }
 }
