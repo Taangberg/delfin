@@ -23,12 +23,13 @@ public class Backend {
 
     ConsoleUI ui;
     private final MembershipFeeService membershipFeeService = new MembershipFeeService();
-    private final MessageService messageService = new MessageService();
+    private final MessageService messageService;
 
     public Backend() throws IOException {
 
         CSVMapper csvMapper = new CSVMapper();
         this.fileHandler = new FileHandler(csvMapper);
+        this.messageService = new MessageService(fileHandler);
         loadUsers();
         loadTrainingResults();
         loadCompetitions();
@@ -608,6 +609,7 @@ public class Backend {
         saveTrainingResults(trainingResults);
         saveCompetitionResults(getAllCompetitionResults());
         saveMembershipPayments();
+        messageService.saveMessages();
 
     }
 
