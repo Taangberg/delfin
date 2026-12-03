@@ -73,7 +73,7 @@ public class Backend {
         return "SUCCESS";
     }
 
-    public void createMember(String adminEmail, String adminPassword, String firstName, String lastName, String email, String password, LocalDate birthday, MemberType memberType) throws IOException {
+    public void createMember(String adminEmail, String adminPassword, String firstName, String lastName, String email, String password, LocalDate birthday, MemberType memberType) {
         Administrator administrator = new Administrator(adminEmail, adminPassword, LockedPassword.UNLOCKED_PASSWORD);
         Member member = administrator.createNewMember(users, firstName, lastName, email, password, birthday, memberType, LockedPassword.UNLOCKED_PASSWORD);
         users.add(member);

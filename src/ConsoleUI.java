@@ -1,4 +1,3 @@
-import Competition.Competition;
 import Disciplines.*;
 import Membership.MembershipPayment;
 import User_And_Member.*;
