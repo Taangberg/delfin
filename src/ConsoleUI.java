@@ -125,7 +125,7 @@ public class ConsoleUI {
         }
     }
 
-    public void createMember(String email, String password) throws IOException {
+    public void createMember(String email, String password) {
         String firstName = firstName();
         backend.createMember(email, password, firstName, lastName(), email(), password(), birthday(), memberType());
         IO.println(firstName + " added to the club");
