@@ -1,2 +1,5 @@
-Stein,Bagger,stein@mail.dk,password123,1970-05-14,1234,COMPETITOR
-e,e,e,e,2000-09-23,4193,PASSIVE
+Stein,Bagger,stein@mail.dk,1234,1970-05-14,1234,EXERCISER,UNLOCKED_PASSWORD,true
+Karl,Jørgensen,karl@mail.dk,1234,2000-09-23,4193,EXERCISER,UNLOCKED_PASSWORD,true
+Tobias,Hansen,tobias@mail.dk,1234,2016-07-12,9333,COMPETITOR,UNLOCKED_PASSWORD,true
+Sarah,Johansen,sarah@mail.dk,1234,2014-03-15,7043,COMPETITOR,UNLOCKED_PASSWORD,true
+Mikkel,Knudsen,mikkel@mail.dk,1234,1997-10-05,8887,EXERCISER,UNLOCKED_PASSWORD,true

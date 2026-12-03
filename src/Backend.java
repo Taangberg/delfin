@@ -9,7 +9,6 @@ import Messages.Message;
 import Messages.MessageService;
 import Messages.MessageType;
 
-
 import java.io.IOException;
 import java.time.LocalDate;
 import java.util.ArrayList;
@@ -20,10 +19,10 @@ public class Backend {
     private final List<Result> trainingResults = new ArrayList<>();
     private final List<Competition> competitions = new ArrayList<>();
     private final FileHandler fileHandler;
+    private final MessageService messageService;
 
     ConsoleUI ui;
     private final MembershipFeeService membershipFeeService = new MembershipFeeService();
-    private final MessageService messageService;
 
     public Backend() throws IOException {
 
@@ -40,58 +39,41 @@ public class Backend {
         ui = newUi;
     }
 
-    public String login(String email, String password) throws IOException {
+    public String login(String email, String password) {
+        User loggedInUser = null;
+
         for (User user : users) {
-            if (user instanceof Administrator) {
-                if (user.getEmail().equalsIgnoreCase(email)) {
-                    if(user.getPassword().equalsIgnoreCase(password) && isPasswordLocked(user)) {
-                        ui.adminRun(email, password);
-                        return "Lykkedes";
-                    } else  if (user.getPassword().equalsIgnoreCase(password) && isPasswordLocked(user)){
-                        return "LOCKED";
-                    } else {
-                        return "WRONGPASSWORD";
-                    }
-                }
-            } else if (user instanceof Trainer) {
-                if (user.getEmail().equalsIgnoreCase(email)) {
-                    if(user.getPassword().equalsIgnoreCase(password)) {
-                        ui.trainerRun(email, password);
-                        return "Lykkedes";
-                    } else  if (user.getPassword().equalsIgnoreCase(password) && isPasswordLocked(user)){
-                        return "LOCKED";
-                    } else {
-                        return "WRONGPASSWORD";
-                    }
-                }
-            } else if (user instanceof Treasurer) {
-                if (user.getEmail().equalsIgnoreCase(email)) {
-                    if(user.getPassword().equalsIgnoreCase(password)) {
-                        ui.treasurerRun();
-                        return "Lykkedes";
-                    } else  if (user.getPassword().equals(password) && isPasswordLocked(user)){
-                        return "LOCKED";
-                    } else {
-                        return "WRONGPASSWORD";
-                    }
-                }
-            } else if (user instanceof Member) {
-                if (user.getEmail().equalsIgnoreCase(email)) {
-                    if(user.getPassword().equalsIgnoreCase(password)) {
-                        ui.memberRun((Member)user, email);
-                        return "Lykkedes";
-                    } else  if (user.getPassword().equalsIgnoreCase(password) && isPasswordLocked(user)){
-                        return "LOCKED";
-                    } else {
-                        return "WRONGPASSWORD";
-                    }
-                }
+            if (user.getEmail().equalsIgnoreCase(email)) {
+                loggedInUser = user;
+                break;
             }
         }
-        return "WRONGEMAIL";
+        if (loggedInUser == null) {
+            return "WRONGEMAIL";
+        }
+        if (isPasswordLocked(loggedInUser)) {
+            return "LOCKED";
+        }
+        if (loggedInUser instanceof Member member && !member.isActive()) {
+            return "INACTIVE";
+        }
+        if (!loggedInUser.getPassword().equals(password)) {
+            return "WRONGPASSWORD";
+        }
+
+        if (loggedInUser instanceof Administrator) {
+            ui.adminRun(email, password);
+        } else if (loggedInUser instanceof Trainer) {
+            ui.trainerRun(email, password);
+        } else if (loggedInUser instanceof Treasurer) {
+            ui.treasurerRun();
+        } else if (loggedInUser instanceof Member member) {
+            ui.memberRun(member);
+        }
+        return "SUCCESS";
     }
 
-    public void createMember(String adminEmail, String adminPassword, String firstName, String lastName, String email, String password, LocalDate birthday, MemberType memberType) throws IOException {
+    public void createMember(String adminEmail, String adminPassword, String firstName, String lastName, String email, String password, LocalDate birthday, MemberType memberType) {
         Administrator administrator = new Administrator(adminEmail, adminPassword, LockedPassword.UNLOCKED_PASSWORD);
         Member member = administrator.createNewMember(users, firstName, lastName, email, password, birthday, memberType, LockedPassword.UNLOCKED_PASSWORD);
         users.add(member);
@@ -114,59 +96,91 @@ public class Backend {
                             return;
                         }
                         member.setMemberType(newType);
+                    } else if (editChoice == EditMember.PASSWORD) {
+                        member.setPassword(ui.password());
+                    } else {
+                        return;
                     }
-                } else if (editChoice == EditMember.PASSWORD) {
-                    member.setPassword(ui.password());
                 }
             }
         }
     }
 
-    public void removeMember(int memberNumber) {
-        for (User user : users) {
-            if (user instanceof Member member) {
-                if (member.getMemberNumber() == memberNumber) {
-                    users.remove(member);
-                }
-            }
+    public void inactivateMember(int memberNumber) {
+        Member member = printMember(memberNumber);
+
+        if (member != null) {
+            member.setActive(false);
+        }
+    }
+
+    public void activateMember(int memberNumber) {
+        Member member = printMember(memberNumber);
+
+        if (member != null) {
+            member.setActive(true);
         }
     }
 
     public ArrayList<Result> viewTimes(Age chosenAge, Disciplines input) {
-        ArrayList<Result> times = new ArrayList<>();
+        ArrayList<Result> results = new ArrayList<>();
 
-        if (trainingResults.isEmpty()) {
-            return null;
-        }
         for (Result result : trainingResults) {
-            if(result.getDiscipline() == input) {
-                if (checkAge(getAge(result.getMemberNumber()), chosenAge) == chosenAge) {
-                    times.add(result);
+            boolean isJunior = isJuniorResult(result);
+
+            if ((chosenAge == Age.UNDER_AGE && isJunior) || (chosenAge == Age.ADULT_AGE && !isJunior)) {
+
+                if (result.getDiscipline() == input) {
+                    results.add(result);
                 }
             }
         }
-        return resultsSortedByDate(times);
+
+        return results;
     }
 
     public ArrayList<Result> viewCompTimes(Age chosenAge, Disciplines input) {
-        ArrayList<Result> times = new ArrayList<>();
+        ArrayList<Result> results = new ArrayList<>();
 
-        if (competitions.isEmpty()) {
-            return null;
-        }
-        for (int i = 0; i < competitions.size(); i++) {
-            for (Result result : competitions.get(i).getResults()) {
-                if(result.getDiscipline() == input) {
-                    if (checkAge(getAge(result.getMemberNumber()), chosenAge) == chosenAge) {
-                        times.add(result);
+        for (Competition competition : competitions) {
+            for (Result result : competition.getResults()) {
+                boolean isJunior = isJuniorResult(result);
+
+                if ((chosenAge == Age.UNDER_AGE && isJunior) || (chosenAge == Age.ADULT_AGE && !isJunior)) {
+
+                    if (result.getDiscipline() == input) {
+                        results.add(result);
                     }
                 }
             }
         }
-        return resultsSortedByDate(times);
+
+        return results;
     }
 
-    public void createResult(String trainerEmail, String trainerPassword, Disciplines disciplines, int resultHour, int resultMinute, int resultSecond, LocalDate resultDate, int memberNumber){
+    public void printCompetitionTimes(Age chosenAge, Disciplines discipline) {
+        boolean found = false;
+
+        for (Competition competition : competitions) {
+            for (Result result : competition.getResults()) {
+                boolean isJunior = isJuniorResult(result);
+
+                if (chosenAge == Age.UNDER_AGE && isJunior || chosenAge == Age.ADULT_AGE && !isJunior) {
+                    if (result.getDiscipline() == discipline) {
+                        IO.println("Competition: " + competition.getArrangement());
+                        IO.println("Location: " + competition.getLocation());
+                        IO.println(result);
+                        found = true;
+                    }
+                }
+            }
+        }
+        if (!found) {
+            IO.println("No results found.");
+        }
+    }
+
+    public void createResult(String trainerEmail, String trainerPassword, Disciplines disciplines, int resultHour, int resultMinute, int resultSecond, LocalDate resultDate, int memberNumber) {
         Trainer trainer = new Trainer(trainerEmail, trainerPassword, LockedPassword.UNLOCKED_PASSWORD);
         Result result = trainer.createResult(disciplines, resultHour, resultMinute, resultSecond, resultDate, memberNumber);
         trainingResults.add(result);
@@ -178,64 +192,80 @@ public class Backend {
         competitions.add(competition);
     }
 
-    public void createCompResult(String trainerEmail, String trainerPassword, Disciplines disciplines, int competitionID, int resultHour, int resultMinute, int resultSecond, LocalDate resultDate, int memberNumber){
+    public void createCompResult(String trainerEmail, String trainerPassword, Disciplines disciplines, int competitionID, int resultHour, int resultMinute, int resultSecond, int memberNumber) {
         Trainer trainer = new Trainer(trainerEmail, trainerPassword, LockedPassword.UNLOCKED_PASSWORD);
-        Result result = trainer.createResult(disciplines, resultHour, resultMinute, resultSecond, resultDate, memberNumber);
+
         for (Competition competition : competitions) {
             if (competition.getCompetitionID() == competitionID) {
-                competition.getResults().add(result);
+
+                Result result = trainer.createResult(disciplines, resultHour, resultMinute, resultSecond, competition.getDate(), memberNumber);
+                competition.addResult(result);
+                return;
             }
+        }
+        IO.println("Competition not found.");
+    }
+
+    public ArrayList<Result> viewMembertimes(Disciplines input, Member member) {
+        ArrayList<Result> results = new ArrayList<>();
+
+        for (Result result : trainingResults) {
+            if (result.getMemberNumber() == member.getMemberNumber()
+                    && result.getDiscipline() == input) {
+                results.add(result);
+            }
+        }
+
+        return results;
+    }
+
+    public void printMemberCompetitionTimes(Disciplines input, Member member) {
+        boolean found = false;
+
+        for (Competition competition : competitions) {
+            for (Result result : competition.getResults()) {
+                if (result.getMemberNumber() == member.getMemberNumber()
+                        && result.getDiscipline() == input) {
+                    IO.println("Competition: " + competition.getArrangement());
+                    IO.println("Location: " + competition.getLocation());
+                    IO.println(result);
+                    found = true;
+                }
+            }
+        }
+
+        if (!found) {
+            IO.println("No results found.");
         }
     }
 
-    public ArrayList<Result> viewMembertimes(int choice, Disciplines input, Member member) {
-        ArrayList<Result> times = new ArrayList<>();
-
-        if (trainingResults.isEmpty() || competitions.isEmpty()) {
-            return null;
-        }
-
-        int memberNumber = member.getMemberNumber();
-
-        switch (choice) {
-            case 1 -> {
-                for (Result result : trainingResults) {
-                    if (memberNumber == result.getMemberNumber()) {
-                        if (result.getDiscipline() == input) {
-                            times.add(result);
-                        }
-                    }
-                }
-            }
-            case 2 -> {
-                for (int i = 0; i < competitions.size(); i++) {
-                    for (Result result : competitions.get(i).getResults()) {
-                        if (memberNumber == result.getMemberNumber()) {
-                            if (result.getDiscipline() == input) {
-                                times.add(result);
-                            }
-                        }
-                    }
-                }
-
-            }
-        }
-        return resultsSortedByDate(times);
-    }
-
-
-
-    public void changeCompetitorStatus(String email, String password, int memberNumber, boolean choice){
+    public void changeCompetitorStatus(String email, String password, int memberNumber, boolean choice) {
         Trainer trainer = new Trainer(email, password, LockedPassword.UNLOCKED_PASSWORD);
         trainer.changeCompetitorStatus(printMember(memberNumber), choice);
     }
 
     public void printMembers() {
         for (User user : users) {
-            if (user instanceof Member member) {
+            if (user instanceof Member member && member.isActive()) {
                 IO.println(member);
+                ui.printSeparator();
             }
         }
+    }
+
+    public boolean printInactiveMembers() {
+        boolean found = false;
+        for (User user : users) {
+            if (user instanceof Member member && !member.isActive()) {
+                IO.println(member);
+                ui.printSeparator();
+                found = true;
+            }
+        }
+        if (!found) {
+            IO.println("No inactive members found");
+        }
+        return found;
     }
 
     public Member printMember(int memberNumber) {
@@ -249,32 +279,21 @@ public class Backend {
         return null;
     }
 
-    public void printCompetitions() {
-        for (Competition competition : competitions) {
-            if (!competitions.isEmpty()) {
-                ui.printCompetitions(competition);
-            }
+    public boolean printCompetitions() {
+        if (competitions.isEmpty()) {
+            IO.println("No competitions found.");
+            return false;
         }
+
+        for (Competition competition : competitions) {
+            IO.println(competition);
+        }
+
+        return true;
     }
 
     public int getAge(int memberNumber) {
         return printMember(memberNumber).getAge();
-    }
-
-    public Age checkAge(int resultAge, Age ageGroupChosen){
-        switch (ageGroupChosen){
-            case ADULT_AGE -> {
-                if(resultAge >= 18){
-                    return Age.ADULT_AGE;
-                }
-            }
-            case UNDER_AGE -> {
-                if(resultAge < 18){
-                    return Age.UNDER_AGE;
-                }
-            }
-        }
-        return null;
     }
 
     public int calculateTotalExpectedIncome() {
@@ -341,14 +360,14 @@ public class Backend {
         return membershipFeeService.getMembershipPayment(memberNumber, year);
     }
 
-    public Boolean isPasswordLocked(User user){
+    public Boolean isPasswordLocked(User user) {
         return user.getPasswordStatus() == LockedPassword.LOCKED_PASSWORD;
     }
 
-    public void lockPassword(String email){
-        for (User user: users){
-            if (user.getEmail().equalsIgnoreCase(email)){
-                    user.setPasswordStatus(LockedPassword.LOCKED_PASSWORD);
+    public void lockPassword(String email) {
+        for (User user : users) {
+            if (user.getEmail().equalsIgnoreCase(email)) {
+                user.setPasswordStatus(LockedPassword.LOCKED_PASSWORD);
             }
         }
     }
@@ -437,28 +456,8 @@ public class Backend {
     }
 
     public void saveCompetitions() throws IOException {
-        List<Competition> juniorCompetitions = new ArrayList<>();
-        List<Competition> seniorCompetitions = new ArrayList<>();
+        fileHandler.saveCompetitions(competitions, "src/CSV/Competitions.CSV");
 
-        for (Competition competition : competitions) {
-            boolean hasJunior = false;
-            boolean hasSenior = false;
-            for (Result result : competition.getResults()) {
-                if (isJuniorResult(result)) {
-                    hasJunior = true;
-                } else {
-                    hasSenior = true;
-                }
-            }
-            if (hasJunior) {
-                juniorCompetitions.add(competition);
-            }
-            if (hasSenior) {
-                seniorCompetitions.add(competition);
-            }
-        }
-        fileHandler.saveCompetitions(juniorCompetitions, "src/CSV/Competitions_U18.CSV");
-        fileHandler.saveCompetitions(seniorCompetitions, "src/CSV/Competitions_O18.CSV");
     }
 
     public void saveTrainingResults(List<Result> results) throws IOException {
@@ -506,29 +505,18 @@ public class Backend {
     }
 
     public void loadCompetitions() throws IOException {
-        List<Competition> juniorCompetitions = fileHandler.loadCompetitionsWithResults("src/CSV/Competitions_U18.CSV", "src/CSV/CompetitionResults_U18.CSV");
-        List<Competition> seniorCompetitions = fileHandler.loadCompetitionsWithResults("src/CSV/Competitions_O18.CSV", "src/CSV/CompetitionResults_O18.CSV");
+        List<Competition> loadedCompetitions = fileHandler.loadCompetitions("src/CSV/Competitions.CSV");
+        List<CompetitionResult> juniorResults = fileHandler.loadCompetitionResults("src/CSV/CompetitionResults_U18.CSV");
+        List<CompetitionResult> seniorResults = fileHandler.loadCompetitionResults("src/CSV/CompetitionResults_O18.CSV");
+
+        fileHandler.connectCompetitionResults(loadedCompetitions, juniorResults);
+
+        fileHandler.connectCompetitionResults(loadedCompetitions, seniorResults);
 
         competitions.clear();
-        competitions.addAll(juniorCompetitions);
-
-        for (Competition senior : seniorCompetitions) { //løkken tjekker om der allerede er blevet tilføjet et stævne med samme id fra juniors
-            Competition existingCompetition = null;
-
-            for (Competition competition : competitions) {
-                if (competition.getCompetitionID() == senior.getCompetitionID()) {
-                    existingCompetition = competition;
-                    break;
-                }
-            }
-
-            if (existingCompetition != null) {
-                existingCompetition.getResults().addAll(senior.getResults());
-            } else {
-                competitions.add(senior);
-            }
-        }
+        competitions.addAll(loadedCompetitions);
     }
+
     public void loadMembershipPayments() throws IOException {
         List<MembershipPayment> payments = fileHandler.loadMembershipPayment("src/CSV/MembershipPayments.CSV");
         membershipFeeService.loadMembershipPayments(payments);
@@ -537,29 +525,26 @@ public class Backend {
     public void saveMembershipPayments() throws IOException {
         fileHandler.saveMembershipPayments(membershipFeeService.getMembershipPayments(), "src/CSV/MembershipPayments.CSV");
     }
-
-    public void sendMessages(String senderEmail, String receiverEmail, MessageType messageType, String content){
+    public void sendMessages(String senderEmail, String receiverEmail, MessageType messageType, String content) {
         messageService.sendMessages(senderEmail, receiverEmail, messageType, content);
     }
 
-    public List<Message> getMessagesForUser(String email){
+    public List<Message> getMessagesForUser(String email) {
         return messageService.getMessagesForUser(email);
     }
 
-    public void markMessagesAsRead(int messageId){
+    public void markMessagesAsRead(int messageId) {
         messageService.markAsRead(messageId);
-
     }
 
-    public ArrayList<Result> resultsSortedByDate(ArrayList<Result> results){
+    public ArrayList<Result> resultsSortedByDate(ArrayList<Result> results) {
         results.sort(new ResultDateComparator());
         return results;
     }
-    public ArrayList<Result> resultsSortedByMinutes(ArrayList<Result> results){
+
+    public ArrayList<Result> resultsSortedByMinutes(ArrayList<Result> results) {
         results.sort(new ResultMinuteComparator());
         return results;
     }
 
-
 }
-

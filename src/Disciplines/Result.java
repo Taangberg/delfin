@@ -12,7 +12,7 @@ Result {
     Disciplines discipline;
     int memberNumber;
 
-    public Result(int resultHours, int resultMinutes, int resultSeconds, LocalDate resultDate, Disciplines discipline, int memberNumber){
+    public Result(int resultHours, int resultMinutes, int resultSeconds, LocalDate resultDate, Disciplines discipline, int memberNumber) {
         this.resultHours = resultHours;
         this.resultMinutes = resultMinutes;
         this.resultSeconds = resultSeconds;
@@ -52,12 +52,20 @@ Result {
         return memberNumber;
     }
 
-    public String toString(){
-        return String.format("""
-                Discpline: %s
-                Time done in: [%d:%d:%d]
+    @Override
+    public String toString() {
+        return """
+                Discipline: %s
+                Time done in: %02d:%02d:%02d
                 Date: %s
                 Membernumber: %d
-                """, discipline, resultHours, resultMinutes, resultSeconds, resultDate, memberNumber);
+                """.formatted(
+                discipline,
+                resultHours,
+                resultMinutes,
+                resultSeconds,
+                resultDate,
+                memberNumber
+        );
     }
 }

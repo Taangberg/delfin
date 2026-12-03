@@ -25,21 +25,21 @@ public class Trainer extends User {
 
     public Competition createCompetition(List<Competition> competitions, String arrangement, String location, LocalDate date){
         Random random = new Random();
-        boolean running = true;
-        int count = 0;
-        while(running) {
-            int competitionID = random.nextInt(100000);
-            if(competitionID > 9999){
-                for(Competition competition : competitions){
-                    if (competition.getCompetitionID()/competitionID != 0){
-                        count++;
-                    }
-                }
-                if(count == competitions.size()){
-                    return new Competition(competitionID, arrangement, location, date);
+
+        while (true) {
+            int competitionID = random.nextInt(10000, 100000);
+            boolean exists = false;
+
+            for (Competition competition : competitions) {
+                if (competition.getCompetitionID() == competitionID) {
+                    exists = true;
+                    break;
                 }
             }
+
+            if (!exists) {
+                return new Competition(competitionID, arrangement, location, date);
+            }
         }
-        return null;
     }
 }

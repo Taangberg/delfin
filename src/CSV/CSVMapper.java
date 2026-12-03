@@ -18,14 +18,20 @@ public class CSVMapper {
     public Member fromCSVMember(String line) {
         String[] tokens = line.split(delimiter, -1);
 
-        return new Member(
+        Member member = new Member(
                 tokens[0],
                 tokens[1],
                 tokens[2],
                 tokens[3],
                 LocalDate.parse(tokens[4]),
                 Integer.parseInt(tokens[5]),
-                MemberType.valueOf(tokens[6]));
+                MemberType.valueOf(tokens[6]),
+                LockedPassword.valueOf(tokens[7])
+        );
+
+        member.setActive(Boolean.parseBoolean(tokens[8]));
+
+        return member;
     }
 
     public String toCSVMember(Member member) {
@@ -35,7 +41,10 @@ public class CSVMapper {
                 + member.getPassword() + delimiter
                 + member.getBirthday() + delimiter
                 + member.getMemberNumber() + delimiter
-                + member.getMemberType().name();
+                + member.getMemberType().name() + delimiter
+                + member.getPasswordStatus() + delimiter
+                + member.isActive();
+
     }
 
     public Administrator fromCSVAdministrator(String line) {
@@ -43,12 +52,14 @@ public class CSVMapper {
 
         return new Administrator(
                 tokens[0],
-                tokens[1]);
+                tokens[1],
+                LockedPassword.valueOf(tokens[2]));
     }
 
     public String toCSVAdministrator(Administrator administrator) {
         return administrator.getEmail() + delimiter
-                + administrator.getPassword();
+                + administrator.getPassword() + delimiter
+                + administrator.getPasswordStatus();
     }
 
     public Trainer fromCSVTrainer(String line) {
@@ -56,12 +67,14 @@ public class CSVMapper {
 
         return new Trainer(
                 tokens[0],
-                tokens[1]);
+                tokens[1],
+                LockedPassword.valueOf(tokens[2]));
     }
 
     public String toCSVTrainer(Trainer trainer) {
         return trainer.getEmail() + delimiter
-                + trainer.getPassword();
+                + trainer.getPassword() + delimiter
+                + trainer.getPasswordStatus();
     }
 
     public Treasurer fromCSVTreasurer(String line) {
@@ -69,12 +82,14 @@ public class CSVMapper {
 
         return new Treasurer(
                 tokens[0],
-                tokens[1]);
+                tokens[1],
+                LockedPassword.valueOf(tokens[2]));
     }
 
     public String toCSVTreasurer(Treasurer treasurer) {
         return treasurer.getEmail() + delimiter
-                + treasurer.getPassword();
+                + treasurer.getPassword() + delimiter
+                + treasurer.getPasswordStatus();
     }
 
     public Result fromCSVResults(String line) {
