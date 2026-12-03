@@ -47,7 +47,7 @@ public class ConsoleUI {
                 """);
     }
 
-    public void login() throws IOException {
+    public void login() {
         IO.println();
         int count = 0;
         boolean running = true;
