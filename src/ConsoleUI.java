@@ -689,6 +689,7 @@ public class ConsoleUI {
         }
     }
 
+    //inputs
     private int inputYear() {
         while (true) {
             try {
