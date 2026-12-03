@@ -1,5 +1,6 @@
 package Disciplines;
 
+import java.text.DecimalFormat;
 import java.time.LocalDate;
 
 public class
@@ -30,6 +31,13 @@ Result {
 
     public int getResultSeconds() {
         return resultSeconds;
+    }
+
+    public Double getResultTotalMinutes(){
+        int minutes = getResultMinutes();
+        int hours = getResultHours()*60;
+        double seconds = getResultSeconds()/60.00;
+        return minutes+hours+seconds;
     }
 
     public LocalDate getResultDate() {

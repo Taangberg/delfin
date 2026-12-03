@@ -6,6 +6,9 @@ import Disciplines.Result;
 import Disciplines.CompetitionResult;
 import User_And_Member.*;
 import Membership.MembershipPayment;
+import Messages.Message;
+import Messages.MessageType;
+import java.time.LocalDateTime;
 
 import java.time.LocalDate;
 
@@ -158,6 +161,26 @@ public class CSVMapper {
     public String toCSVMembershipPayment(MembershipPayment payment) {
         return payment.getMemberNumber() + delimiter + payment.getYear() + delimiter + payment.getAmount() + delimiter + payment.isPaid();
 
+    }
+
+    public Message fromCSVMessage(String line){
+        String[] tokens = line.split(",", -1);
+
+        Message message = new Message(
+                Integer.parseInt(tokens[0]),
+                tokens[1],
+                tokens[2],
+                MessageType.valueOf(tokens[3]),
+                tokens[4],
+                LocalDateTime.parse(tokens[5])
+        );
+
+        message.setRead(Boolean.parseBoolean(tokens[6]));
+        return message;
+    }
+
+    public String toCSVMessage(Message message){
+        return message.getMessageId() + "," + message.getSenderEmail() + "," + message.getReceiverEmail() + "," + message.getMessageType() + "," + message.getContent() + "," + message.getCreatedAt() + "," + message.isRead();
     }
 }
 

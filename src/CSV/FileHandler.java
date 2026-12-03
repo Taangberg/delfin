@@ -8,11 +8,13 @@ import User_And_Member.Member;
 import User_And_Member.Trainer;
 import User_And_Member.Treasurer;
 import Membership.MembershipPayment;
+import Messages.Message;
 
 import java.io.BufferedReader;
 import java.io.BufferedWriter;
 import java.io.FileReader;
 import java.io.IOException;
+import java.nio.Buffer;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
@@ -214,7 +216,33 @@ public class FileHandler {
             }
         }
 
+    public List<Message> loadMessages(String filepath) throws IOException {
+        List<Message> messages = new ArrayList<>();
+        if (!Files.exists(Path.of(filepath))){
+            return messages;
+        }
+        try (BufferedReader reader = new BufferedReader(new FileReader(filepath))){
+            String line;
+        while ((line = reader.readLine()) != null){
+            if (!line.isBlank()){
+                messages.add(csvMapper.fromCSVMessage(line));
+                }
+             }
+         }
+        return messages;
     }
+
+    public void saveMessages(List<Message> messages, String filePath) throws IOException {
+        try (BufferedWriter writer = Files.newBufferedWriter(Path.of(filePath))){
+            for (Message message : messages){
+                writer.write(csvMapper.toCSVMessage(message));
+                writer.newLine();
+            }
+        }
+    }
+
+    }
+
 
 
 

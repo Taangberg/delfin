@@ -1,11 +1,17 @@
 import Competition.Competition;
 import Disciplines.*;
 import Membership.MembershipPayment;
+import Messages.MessageService;
+import Messages.MessageType;
 import User_And_Member.*;
 
 import java.io.IOException;
 import java.time.LocalDate;
 import java.time.format.DateTimeParseException;
+import java.util.List;
+import Messages.Message;
+
+import java.util.ArrayList;
 import java.util.List;
 
 public class ConsoleUI {
@@ -99,6 +105,10 @@ public class ConsoleUI {
                 3. Inactivate member.
                 4. Activate member
                 5. Go back
+                3. Remove member.
+                4. Inbox
+                5. Send message
+                6. Go back
                 """);
         return inputInt();
     }
@@ -114,6 +124,11 @@ public class ConsoleUI {
                 case 4 -> activateMember();
                 case 5 -> running = false;
                 default -> invalidInput();
+                case 3 -> removeMember();
+                case 4 -> showInbox(MessageService.ADMIN_INBOX);
+                case 5 -> sendMessages(email, MessageService.TREASURER_INBOX);
+                case 6 -> running = false;
+                default -> IO.println("Give the right input...");
             }
         }
     }
@@ -193,6 +208,33 @@ public class ConsoleUI {
 
 
     //trainerRun
+    public void showInbox(String email){
+        List<Message> messages = backend.getMessagesForUser(email);
+
+        if (messages.isEmpty()){
+            IO.println("Your inbox is empty");
+            return;
+        }
+
+        for (Message message : messages){
+            IO.println("""
+                -------------------------
+                Message ID: %d
+                From: %s
+                Type: %s
+                Date: %s
+                Status: %s
+                Message: %s
+                -------------------------
+                """.formatted(message.getMessageId(), message.getSenderEmail(), message.getMessageType(), message.getCreatedAt(), message.isRead() ? "Read" : "Unread", message.getContent()
+            ));
+
+            if (!message.isRead()){
+                backend.markMessagesAsRead(message.getMessageId());
+            }
+        }
+    }
+
     public int trainermenu() {
         IO.println("""
                 --- Trainer Menu ---
@@ -369,7 +411,9 @@ public class ConsoleUI {
                 5. view members with paid membership
                 6. Register membership payment
                 7. Create payments for all members
-                8. Go Back
+                8. Inbox
+            9. Send message
+            10. Go Back
                 """);
 
         return inputInt();
@@ -414,7 +458,9 @@ public class ConsoleUI {
                     int created = backend.createPaymentsForAllMembers(year);
                     IO.println(created + " payments created.");
                 }
-                case 8 -> running = false;
+                case 8 -> showInbox(MessageService.TREASURER_INBOX);
+                case 9 -> sendMessages(MessageService.TREASURER_INBOX, MessageService.ADMIN_INBOX);
+                case 10 -> running = false;
                 default -> invalidInput();
             }
             IO.println();
@@ -486,6 +532,93 @@ public class ConsoleUI {
             }
         }
     }
+
+    public void whichTimes() {
+        IO.println("""
+                1. Normal excercises
+                2.Competition times
+                """);
+        int input = Integer.parseInt(IO.readln("Input..."));
+        Disciplines chosenDiscipline = chooseDisciplines();
+        Age chosenAge = printChooseMemberAgeGroup();
+        if (input == 1) {
+            ArrayList<Result> results = backend.viewTimes(chosenAge, chosenDiscipline);
+            IO.println(results);
+            IO.println("""
+                    Sort by Quickest times?
+                    [Press 1]
+                    """);
+            if(Integer.parseInt(IO.readln("Input... ")) == 1){
+                sortTimesByMinutes(results);
+            }
+        } else if(input==2){
+            ArrayList<Result> results = backend.viewCompTimes(chosenAge, chosenDiscipline);
+            IO.println(results);
+            IO.println("""
+                    Sort by Quickest times?
+                    [Press 1]
+                    """);
+            if(Integer.parseInt(IO.readln("Input... ")) == 1){
+                sortTimesByMinutes(results);
+            }
+        }
+    }
+
+    public void createResult(String email, String password){
+        int memberNumber = Integer.parseInt(IO.readln("Which membernumber: "));
+        backend.createResult(email, password,chooseDisciplines(), inputTimes(1), inputTimes(2), inputTimes(3), createResultDate(), memberNumber);
+    }
+
+    public void createCompResult(String email, String password){
+        int competitionID = Integer.parseInt(IO.readln("Input..."));
+        int memberNumber = Integer.parseInt(IO.readln("Which membernumber: "));
+        backend.createCompResult(email, password,chooseDisciplines(), competitionID, inputTimes(1), inputTimes(2), inputTimes(3), createResultDate(), memberNumber);
+    }
+
+    public void createMember(String email, String password) throws IOException {
+        backend.createMember(email, password, firstName(), lastName(), email(), password(), LocalDate.parse(IO.readln("Input birthday: YYYY,MM,DD ")), memberType());
+    }
+
+    public void editMember() {
+        backend.printMembers();
+        int memberNumber = Integer.parseInt(IO.readln("Input membernumber: "));
+        boolean running = true;
+        EditMember editChoice = null;
+        while (running) {
+            IO.println(String.format("""
+                    1. %s
+                    2. %s
+                    3. %s
+                    4. %s
+                    5. End
+                    """, backend.printMember(memberNumber).getName(), backend.printMember(memberNumber).getLastName(), backend.printMember(memberNumber).getEmail(), backend.printMember(memberNumber).getMemberType()));
+            switch (Integer.parseInt(IO.readln("Input "))) {
+                case 1 -> {
+                    editChoice = EditMember.FIRSTNAME;
+                }
+                case 2 -> {
+                    editChoice = EditMember.LASTNAME;
+                }
+                case 3 -> {
+                    editChoice = EditMember.EMAIL;
+                }
+                case 4 -> {
+                    editChoice = EditMember.MEMBER_TYPE;
+                }
+                case 5 -> running = false;
+                default -> IO.println("Give the right input...");
+            }
+            backend.editMember(memberNumber, editChoice);
+        }
+    }
+
+    public void removeMember() {
+        backend.printMembers();
+        int memberNumber = Integer.parseInt(IO.readln("Input membernumber: "));
+        IO.println("Removed \n" + backend.printMember(memberNumber));
+        backend.removeMember(memberNumber);
+    }
+
 
     public String firstName() {
         return IO.readln("Input first name: ");
@@ -632,5 +765,37 @@ public class ConsoleUI {
     public void printSeparator() {
         IO.println("-------------------------------------------------------------------------------------------------");
     }
+    public void sendMessages(String senderEmail, String receiverEmail){
+        String content = IO.readln("Write your message: ").trim();
+        if (content.isEmpty()) {
+            IO.println("Message cannot be empty.");
+            return;
+        }
+        backend.sendMessages(senderEmail, receiverEmail, MessageType.GENERAL_MESSAGE, content);
+        IO.println("Message sent.");
+
+    }
+
+    public void sortTimesByMinutes(ArrayList<Result> results){
+        IO.println(backend.resultsSortedByMinutes(results));
+        IO.println("""
+                    Sort by times by newest date?
+                    [Press 1]
+                    """);
+        if(Integer.parseInt(IO.readln("Input... ")) == 1){
+            sortTimesByDate(results);
+        }
+    }
+    public void sortTimesByDate(ArrayList<Result> results){
+        IO.println(backend.resultsSortedByDate(results));
+        IO.println("""
+                    Sort by Quickest times?
+                    [Press 1]
+                    """);
+        if(Integer.parseInt(IO.readln("Input... ")) == 1){
+            sortTimesByMinutes(results);
+        }
+    }
+
 }
 
