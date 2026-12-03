@@ -9,10 +9,8 @@ import Messages.Message;
 import Messages.MessageService;
 import Messages.MessageType;
 
-
 import java.io.IOException;
 import java.time.LocalDate;
-import java.time.Period;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -21,10 +19,10 @@ public class Backend {
     private final List<Result> trainingResults = new ArrayList<>();
     private final List<Competition> competitions = new ArrayList<>();
     private final FileHandler fileHandler;
+    private final MessageService messageService;
 
     ConsoleUI ui;
     private final MembershipFeeService membershipFeeService = new MembershipFeeService();
-    private final MessageService messageService;
 
     public Backend() throws IOException {
 
@@ -103,9 +101,6 @@ public class Backend {
                     } else {
                         return;
                     }
-                    }
-                } else if (editChoice == EditMember.PASSWORD) {
-                    member.setPassword(ui.password());
                 }
             }
         }
@@ -129,7 +124,6 @@ public class Backend {
 
     public ArrayList<Result> viewTimes(Age chosenAge, Disciplines input) {
         ArrayList<Result> results = new ArrayList<>();
-        ArrayList<Result> times = new ArrayList<>();
 
         for (Result result : trainingResults) {
             boolean isJunior = isJuniorResult(result);
@@ -143,18 +137,10 @@ public class Backend {
         }
 
         return results;
-            if(result.getDiscipline() == input) {
-                if (checkAge(getAge(result.getMemberNumber()), chosenAge) == chosenAge) {
-                    times.add(result);
-                }
-            }
-        }
-        return resultsSortedByDate(times);
     }
 
     public ArrayList<Result> viewCompTimes(Age chosenAge, Disciplines input) {
         ArrayList<Result> results = new ArrayList<>();
-        ArrayList<Result> times = new ArrayList<>();
 
         for (Competition competition : competitions) {
             for (Result result : competition.getResults()) {
@@ -188,23 +174,10 @@ public class Backend {
                     }
                 }
             }
-            if (!found) {
-                IO.println("No results found.");
-            }
         }
-        if (competitions.isEmpty()) {
-            return null;
+        if (!found) {
+            IO.println("No results found.");
         }
-        for (int i = 0; i < competitions.size(); i++) {
-            for (Result result : competitions.get(i).getResults()) {
-                if(result.getDiscipline() == input) {
-                    if (checkAge(getAge(result.getMemberNumber()), chosenAge) == chosenAge) {
-                        times.add(result);
-                    }
-                }
-            }
-        }
-        return resultsSortedByDate(times);
     }
 
     public void createResult(String trainerEmail, String trainerPassword, Disciplines disciplines, int resultHour, int resultMinute, int resultSecond, LocalDate resultDate, int memberNumber) {
@@ -233,13 +206,6 @@ public class Backend {
         IO.println("Competition not found.");
     }
 
-    public ArrayList<Result> viewMembertimes(int choice, Disciplines input, Member member) {
-        ArrayList<Result> times = new ArrayList<>();
-
-        if (trainingResults.isEmpty() || competitions.isEmpty()) {
-            return null;
-        }
-
     public ArrayList<Result> viewMembertimes(Disciplines input, Member member) {
         ArrayList<Result> results = new ArrayList<>();
 
@@ -252,50 +218,26 @@ public class Backend {
 
         return results;
     }
-        switch (choice) {
-            case 1 -> {
-                for (Result result : trainingResults) {
-                    if (memberNumber == result.getMemberNumber()) {
-                        if (result.getDiscipline() == input) {
-                            times.add(result);
-                        }
-                    }
-                }
-            }
-            case 2 -> {
-                for (int i = 0; i < competitions.size(); i++) {
-                    for (Result result : competitions.get(i).getResults()) {
-                        if (memberNumber == result.getMemberNumber()) {
-                            if (result.getDiscipline() == input) {
-                                times.add(result);
-                            }
-                        }
-                    }
-                }
 
     public void printMemberCompetitionTimes(Disciplines input, Member member) {
         boolean found = false;
 
         for (Competition competition : competitions) {
             for (Result result : competition.getResults()) {
-
-                if (result.getMemberNumber() == member.getMemberNumber() && result.getDiscipline() == input) {
-
-                        IO.println("Competition: " + competition.getArrangement());
-                        IO.println("Location: " + competition.getLocation());
-                        IO.println(result);
-                        found = true;
-                    }
+                if (result.getMemberNumber() == member.getMemberNumber()
+                        && result.getDiscipline() == input) {
+                    IO.println("Competition: " + competition.getArrangement());
+                    IO.println("Location: " + competition.getLocation());
+                    IO.println(result);
+                    found = true;
                 }
             }
-            if (!found) {
-                IO.println("No results found.");
-            }
         }
-        return resultsSortedByDate(times);
+
+        if (!found) {
+            IO.println("No results found.");
+        }
     }
-
-
 
     public void changeCompetitorStatus(String email, String password, int memberNumber, boolean choice) {
         Trainer trainer = new Trainer(email, password, LockedPassword.UNLOCKED_PASSWORD);
@@ -352,22 +294,6 @@ public class Backend {
 
     public int getAge(int memberNumber) {
         return printMember(memberNumber).getAge();
-    }
-
-    public Age checkAge(int resultAge, Age ageGroupChosen){
-        switch (ageGroupChosen){
-            case ADULT_AGE -> {
-                if(resultAge >= 18){
-                    return Age.ADULT_AGE;
-                }
-            }
-            case UNDER_AGE -> {
-                if(resultAge < 18){
-                    return Age.UNDER_AGE;
-                }
-            }
-        }
-        return null;
     }
 
     public int calculateTotalExpectedIncome() {
@@ -599,28 +525,26 @@ public class Backend {
     public void saveMembershipPayments() throws IOException {
         fileHandler.saveMembershipPayments(membershipFeeService.getMembershipPayments(), "src/CSV/MembershipPayments.CSV");
     }
-
-    public void sendMessages(String senderEmail, String receiverEmail, MessageType messageType, String content){
+    public void sendMessages(String senderEmail, String receiverEmail, MessageType messageType, String content) {
         messageService.sendMessages(senderEmail, receiverEmail, messageType, content);
     }
 
-    public List<Message> getMessagesForUser(String email){
+    public List<Message> getMessagesForUser(String email) {
         return messageService.getMessagesForUser(email);
     }
 
-    public void markMessagesAsRead(int messageId){
+    public void markMessagesAsRead(int messageId) {
         messageService.markAsRead(messageId);
-
     }
 
-    public ArrayList<Result> resultsSortedByDate(ArrayList<Result> results){
+    public ArrayList<Result> resultsSortedByDate(ArrayList<Result> results) {
         results.sort(new ResultDateComparator());
         return results;
     }
-    public ArrayList<Result> resultsSortedByMinutes(ArrayList<Result> results){
+
+    public ArrayList<Result> resultsSortedByMinutes(ArrayList<Result> results) {
         results.sort(new ResultMinuteComparator());
         return results;
     }
-
 
 }
