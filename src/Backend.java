@@ -39,7 +39,7 @@ public class Backend {
         ui = newUi;
     }
 
-    public String login(String email, String password) throws IOException {
+    public String login(String email, String password) {
         User loggedInUser = null;
 
         for (User user : users) {
