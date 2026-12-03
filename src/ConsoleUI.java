@@ -108,7 +108,7 @@ public class ConsoleUI {
         return inputInt();
     }
 
-    public void adminRun(String email, String password) throws IOException {
+    public void adminRun(String email, String password) {
         boolean running = true;
 
         while (running) {
