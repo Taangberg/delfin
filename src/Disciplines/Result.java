@@ -54,12 +54,12 @@ Result {
 
     @Override
     public String toString() {
-        return """
+        return String.format("""
                 Discipline: %s
                 Time done in: %02d:%02d:%02d
                 Date: %s
                 Membernumber: %d
-                """.formatted(
+                """,
                 discipline,
                 resultHours,
                 resultMinutes,

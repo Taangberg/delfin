@@ -251,7 +251,7 @@ public class FileHandlerTest {
         CSVMapper csvMapper = new CSVMapper();
         FileHandler fileHandler = new FileHandler(csvMapper);
 
-        Path competitionsFile = tempDir.resolve("Competitions_U18.CSV");
+        Path competitionsFile = tempDir.resolve("Competitions.CSV");
         Path resultsFile = tempDir.resolve("CompetitionResults_U18.CSV");
 
         Competition competition1 = new Competition(1001, "Danish Open", "Odense", LocalDate.of(2026, 11, 18));

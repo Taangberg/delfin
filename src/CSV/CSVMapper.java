@@ -154,12 +154,17 @@ public class CSVMapper {
         int year = Integer.parseInt(token[1]);
         int amount = Integer.parseInt(token[2]);
         boolean paid = Boolean.parseBoolean(token[3]);
+        LocalDate dueDate = LocalDate.parse(token[4]);
 
-        return new MembershipPayment(memberNumber, year, amount, paid);
+        return new MembershipPayment(memberNumber, year, amount, paid, dueDate);
     }
 
     public String toCSVMembershipPayment(MembershipPayment payment) {
-        return payment.getMemberNumber() + delimiter + payment.getYear() + delimiter + payment.getAmount() + delimiter + payment.isPaid();
+        return payment.getMemberNumber() + delimiter
+                + payment.getYear() + delimiter
+                + payment.getAmount() + delimiter
+                + payment.isPaid() + delimiter
+                + payment.getDueDate();
 
     }
 
@@ -180,7 +185,13 @@ public class CSVMapper {
     }
 
     public String toCSVMessage(Message message){
-        return message.getMessageId() + "," + message.getSenderEmail() + "," + message.getReceiverEmail() + "," + message.getMessageType() + "," + message.getContent() + "," + message.getCreatedAt() + "," + message.isRead();
+        return message.getMessageId() + delimiter
+                + message.getSenderEmail() + delimiter
+                + message.getReceiverEmail() + delimiter
+                + message.getMessageType() + delimiter
+                + message.getContent() + delimiter
+                + message.getCreatedAt() + delimiter
+                + message.isRead();
     }
 }
 

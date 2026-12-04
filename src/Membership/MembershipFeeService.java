@@ -37,7 +37,7 @@ public class MembershipFeeService {
                 total += calculateMembershipFee(member);
             }
         }
-            return total;
+        return total;
     }
 
     public int calculateTotalPaidIncome(int year) {
@@ -63,7 +63,7 @@ public class MembershipFeeService {
         int amount = calculateMembershipFee(member);
 
         MembershipPayment payment =
-                new MembershipPayment(member.getMemberNumber(), year, amount, false);
+                new MembershipPayment(member.getMemberNumber(), year, amount, false, LocalDate.of(year, 2, 1));
 
         payments.add(payment);
     }
@@ -72,7 +72,7 @@ public class MembershipFeeService {
         for (MembershipPayment payment : payments) {
             if (payment.getMemberNumber() == memberNumber && payment.getYear() == year) {
 
-                if (payment.isPaid()){
+                if (payment.isPaid()) {
                     return false;
                 }
                 payment.setPaid(true);
@@ -95,11 +95,11 @@ public class MembershipFeeService {
         return unpaidPayments;
     }
 
-    public List<MembershipPayment> getPaidPayments(int year){
+    public List<MembershipPayment> getPaidPayments(int year) {
         List<MembershipPayment> paidPayments = new ArrayList<>();
 
-        for (MembershipPayment payment : payments){
-            if (payment.getYear() == year && payment.isPaid()){
+        for (MembershipPayment payment : payments) {
+            if (payment.getYear() == year && payment.isPaid()) {
                 paidPayments.add(payment);
             }
         }
@@ -136,18 +136,18 @@ public class MembershipFeeService {
         return createdPayments;
     }
 
-    public MembershipPayment getMembershipPayment(int memberNumber, int year){
-        for (MembershipPayment payment : payments){
-            if (payment.getMemberNumber() == memberNumber && payment.getYear() == year){
+    public MembershipPayment getMembershipPayment(int memberNumber, int year) {
+        for (MembershipPayment payment : payments) {
+            if (payment.getMemberNumber() == memberNumber && payment.getYear() == year) {
                 return payment;
             }
         }
         return null;
     }
 
-    public boolean payMembershipFee(Member member, int year){
-        createMembershipPayment(member,year);
-        return registerPayment(member.getMemberNumber(),year);
+    public boolean payMembershipFee(Member member, int year) {
+        createMembershipPayment(member, year);
+        return registerPayment(member.getMemberNumber(), year);
     }
 
     public void loadMembershipPayments(List<MembershipPayment> loadedPayments) {
@@ -157,5 +157,27 @@ public class MembershipFeeService {
 
     public List<MembershipPayment> getMembershipPayments() {
         return new ArrayList<>(payments);
+    }
+
+    public boolean isOverDue(int memberNumber, int year) {
+        MembershipPayment payment = getMembershipPayment(memberNumber, year);
+        if (payment == null) {
+            return false;
+        }
+        if (!payment.isPaid() && LocalDate.now().isAfter(payment.getDueDate().plusDays(7))) {
+            return true;
+        }
+        return false;
+    }
+
+    public List<MembershipPayment> getOverduePayments(int year) {
+        List<MembershipPayment> overduePayments = new ArrayList<>();
+
+        for (MembershipPayment payment : payments) {
+            if (payment.getYear() == year && isOverDue(payment.getMemberNumber(), year)) {
+                    overduePayments.add(payment);
+            }
+        }
+        return overduePayments;
     }
 }
