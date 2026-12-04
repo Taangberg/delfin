@@ -122,6 +122,10 @@ public class Backend {
         }
     }
 
+    public boolean isMemberOverdue(Member member) {
+        return membershipFeeService.isOverDue(member.getMemberNumber(), LocalDate.now().getYear());
+    }
+
     public ArrayList<Result> viewTimes(Age chosenAge, Disciplines input) {
         ArrayList<Result> results = new ArrayList<>();
 
@@ -332,6 +336,55 @@ public class Backend {
         }
     }
 
+    public void printUnpaidMembershipFee(Member member) {
+        int year = LocalDate.now().getYear();
+
+        MembershipPayment payment = getMembershipPayment(member.getMemberNumber(),year);
+
+        if (payment != null && !payment.isPaid()) {
+            IO.println(String.format(
+                    """
+                    ----------------------------------------
+                    MEMBERSHIP PAYMENT REMINDER
+                    
+                    You have an unpaid membership fee.
+                    Year: %d
+                    Amount: %d kr.
+                    
+                    Please pay your membership fee
+                    ----------------------------------------
+                    """, payment.getYear(), payment.getAmount()));
+        }
+    }
+
+    public void printMembersWithOverduePayments(int year) {
+        List<MembershipPayment> overduePayments = membershipFeeService.getOverduePayments(year);
+
+        if (overduePayments.isEmpty()) {
+            IO.println("No overdue payments found.");
+            return;
+        }
+
+        for (MembershipPayment payment : overduePayments) {
+            Member member = printMember(payment.getMemberNumber());
+
+            if (member != null) {
+                IO.println(String.format("""
+                    ----------------------------------------
+                    MEMBER IN ARREARS
+                    
+                    Name: %s
+                    Member number: %d
+                    Amount: %d kr.
+                    Due date: %s
+                    Status: Overdue
+                 
+                    ----------------------------------------
+                        """,member.getName(),payment.getMemberNumber(), payment.getAmount(),payment.getDueDate()));
+            }
+        }
+    }
+
     public void printMembersWithPaidMembership(int year) {
         List<MembershipPayment> paidPayments = membershipFeeService.getPaidPayments(year);
 
@@ -359,6 +412,8 @@ public class Backend {
     public MembershipPayment getMembershipPayment(int memberNumber, int year) {
         return membershipFeeService.getMembershipPayment(memberNumber, year);
     }
+
+
 
     public Boolean isPasswordLocked(User user) {
         return user.getPasswordStatus() == LockedPassword.LOCKED_PASSWORD;
@@ -525,6 +580,8 @@ public class Backend {
     public void saveMembershipPayments() throws IOException {
         fileHandler.saveMembershipPayments(membershipFeeService.getMembershipPayments(), "src/CSV/MembershipPayments.CSV");
     }
+
+
     public void sendMessages(String senderEmail, String receiverEmail, MessageType messageType, String content) {
         messageService.sendMessages(senderEmail, receiverEmail, messageType, content);
     }

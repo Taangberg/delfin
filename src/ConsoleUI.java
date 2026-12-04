@@ -426,11 +426,12 @@ public class ConsoleUI {
                 3. View unpaid income
                 4. View members with unpaid membership
                 5. view members with paid membership
-                6. Register membership payment
-                7. Create payments for all members
-                8. Inbox
-                9. Send message
-                10. Go Back
+                6. View members in arrears
+                7. Register membership payment
+                8. Create payments for all members
+                9. Inbox
+                10. Send message
+                11. Go Back
                 """);
 
         return inputInt();
@@ -461,6 +462,10 @@ public class ConsoleUI {
                     backend.printMembersWithPaidMembership(year);
                 }
                 case 6 -> {
+                    int year = inputYear();
+                    backend.printMembersWithOverduePayments(year);
+                }
+                case 7 -> {
                     int memberNumber = inputMemberNumber();
                     int year = inputYear();
 
@@ -470,14 +475,14 @@ public class ConsoleUI {
                         IO.println("No unpaid membership payment found for this member and year.");
                     }
                 }
-                case 7 -> {
+                case 8 -> {
                     int year = inputYear();
                     int created = backend.createPaymentsForAllMembers(year);
                     IO.println(created + " payments created.");
                 }
-                case 8 -> showInbox(MessageService.TREASURER_INBOX);
-                case 9 -> sendMessages(MessageService.TREASURER_INBOX, MessageService.ADMIN_INBOX);
-                case 10 -> running = false;
+                case 9 -> showInbox(MessageService.TREASURER_INBOX);
+                case 10 -> sendMessages(MessageService.TREASURER_INBOX, MessageService.ADMIN_INBOX);
+                case 11 -> running = false;
                 default -> invalidInput();
             }
             IO.println();
@@ -508,18 +513,30 @@ public class ConsoleUI {
 
     public void memberRun(Member member) {
         boolean running = true;
+        backend.printUnpaidMembershipFee(member);
         while (running) {
             switch (memberMenu(member)) {
                 case 1 -> {
-                    IO.println("""
-                            1. Training times
-                            2. Competition times
-                            """);
-                    int choice = inputInt();
-                    switch (choice) {
-                        case 1 -> printResults(backend.viewMembertimes(chooseDisciplines(), member));
-                        case 2 -> backend.printMemberCompetitionTimes(chooseDisciplines(), member);
-                        default -> IO.println("Invalid input.");
+                    if (backend.isMemberOverdue(member)) {
+                        IO.println("""
+                                ----------------------------------------
+                                ACCESS DENIED
+                                
+                                Your membership payment is overdue.
+                                Please pay your membership fee to view results.
+                                ----------------------------------------
+                                """);
+                    } else {
+                        IO.println("""
+                                1. Training times
+                                2. Competition times
+                                """);
+                        int choice = inputInt();
+                        switch (choice) {
+                            case 1 -> printResults(backend.viewMembertimes(chooseDisciplines(), member));
+                            case 2 -> backend.printMemberCompetitionTimes(chooseDisciplines(), member);
+                            default -> IO.println("Invalid input.");
+                        }
                     }
                 }
                 case 2 -> {
@@ -616,6 +633,13 @@ public class ConsoleUI {
 
     public void payMembershipFee(Member member) {
         int year = LocalDate.now().getYear();
+
+        MembershipPayment payment = backend.getMembershipPayment(member.getMemberNumber(), year);
+
+        if (payment != null && payment.isPaid()) {
+            IO.println("Your membership fee has already been paid.");
+            return;
+        }
         int amount = backend.calculateMembershipFee(member);
 
         IO.println("Your membership fee is: " + amount + " kr.");
@@ -625,10 +649,10 @@ public class ConsoleUI {
             boolean paid = backend.payMembershipFee(member, year);
 
             if (paid) {
-                IO.println("Payment successfull");
+                IO.println("Payment successfull.");
                 printMembershipReceipt(member, year);
             } else {
-                IO.println("Membership fee has already been paid.");
+                IO.println("Payment could not be completed.");
             }
         } else {
             IO.println("Payment cancelled.");
