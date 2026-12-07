@@ -335,7 +335,7 @@ public class ConsoleUI {
     }
 
     public void createCompResult(String email, String password) {
-        int competitionID = inputInt();
+        int competitionID = Integer.parseInt(IO.readln("Input chosen competition ID: "));
         int memberNumber = inputMemberNumber();
         if (backend.printMember(memberNumber) == null) {
             IO.println("Member not found.");
